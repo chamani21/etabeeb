@@ -7,7 +7,8 @@ import { dispatchOutboundJobs } from '@/lib/etabib/outbound'
 
 // POST /api/doctor/cases/[id]/prescription/retry — retry a FAILED prescription
 // message (same job, same rendered image; nothing is regenerated).
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     const parsed = rxRetrySchema.safeParse(await readJson(req))

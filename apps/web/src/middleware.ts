@@ -10,6 +10,16 @@ const intlMiddleware = createMiddleware({
   localePrefix: 'as-needed', // /ps/... for non-default, / for ps default
 })
 
+/** True when there is no Origin header (same-origin GET, server calls) or its host equals Host. */
+export function isSameOrigin(origin: string | null, host: string | null): boolean {
+  if (!origin || !host) return true
+  try {
+    return new URL(origin).host.toLowerCase() === host.toLowerCase()
+  } catch {
+    return false
+  }
+}
+
 const protectedPaths = ['/patient', '/doctor', '/admin', '/account']
 
 export async function middleware(request: NextRequest) {
@@ -29,10 +39,8 @@ export async function middleware(request: NextRequest) {
       // signed, expiring prescription media links fetched by WhatsApp (HMAC verified in the route)
       pathname.startsWith('/api/media/w/')
     if (!publicApi) {
-      const origin = request.headers.get('origin')
-      const host = request.headers.get('host')
-      // Only allow same-origin API calls
-      if (origin && host && !origin.includes(host)) {
+      // Only allow same-origin API calls (exact host match, not a substring)
+      if (!isSameOrigin(request.headers.get('origin'), request.headers.get('host'))) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
       }
 

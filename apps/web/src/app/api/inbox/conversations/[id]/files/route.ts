@@ -9,7 +9,8 @@ import { sendFile } from '@/lib/etabib/inbox/send'
 export const dynamic = 'force-dynamic'
 
 // POST /api/inbox/conversations/[id]/files — photo/PDF to the patient (multipart: file, caption?, clientRequestKey, expectedVersion)
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const actor = await requireInboxActor()
     if (Number(req.headers.get('content-length') ?? 0) > MAX_STAFF_FILE_BYTES + 64 * 1024) throw new EtabibError('invalid_file', 'The file is too large (max 15 MB)', 413)

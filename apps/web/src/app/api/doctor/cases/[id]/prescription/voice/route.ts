@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic'
 
 // POST /api/doctor/cases/[id]/prescription/voice — upload the doctor's recording
 // (multipart field "audio"); stored privately, transcoded to OGG/Opus for WhatsApp.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     const caseId = parseCaseId(params.id)

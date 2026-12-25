@@ -7,7 +7,8 @@ import { prescriptionState } from '@/lib/etabib/rx/service'
 export const dynamic = 'force-dynamic'
 
 // GET /api/admin/cases/[id]/prescription — read-only prescription + delivery status
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireAdmin()
     return NextResponse.json(await prescriptionState(parseCaseId(params.id), { forAdmin: true }))

@@ -6,7 +6,7 @@
  * query string) and exchanged for a short-lived LiveKit token for exactly this
  * consultation's room. No case id, clinical or payment data is shown.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, use } from 'react';
 import dynamic from 'next/dynamic'
 import { formatConsultationForPatient } from '@/lib/etabib/patient-time'
 import { VIDEO_LABELS } from '@/components/video/labels'
@@ -86,7 +86,8 @@ async function post(path: string, token: string) {
   return { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) }
 }
 
-export default function ConsultPage({ params }: { params: { token: string } }) {
+export default function ConsultPage(props: { params: Promise<{ token: string }> }) {
+  const params = use(props.params);
   const token = params.token
   const [access, setAccess] = useState<Access>({ status: 'loading' })
   const [phase, setPhase] = useState<'prejoin' | 'joining' | 'incall' | 'left' | 'failed' | 'elsewhere'>('prejoin')
@@ -218,7 +219,7 @@ export default function ConsultPage({ params }: { params: { token: string } }) {
         <p className="text-center text-xs text-gray-500">{T.privacy}</p>
       </div>
     </main>
-  )
+  );
 }
 
 function PreJoin({ camOn, micOn, setCamOn, setMicOn, onJoin }: { camOn: boolean; micOn: boolean; setCamOn: (v: boolean) => void; setMicOn: (v: boolean) => void; onJoin: (audioOnly: boolean) => void }) {

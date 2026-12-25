@@ -6,7 +6,8 @@ import { confirmPayment } from '@/lib/etabib/cases'
 
 // POST /api/admin/cases/[id]/payment — manual payment confirmation (no gateway)
 // AWAITING_PAYMENT → PAYMENT_RECEIVED. Confirmer and time come from the server.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin()
     const caseId = parseCaseId(params.id)

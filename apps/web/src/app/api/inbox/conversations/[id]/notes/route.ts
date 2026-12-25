@@ -6,7 +6,8 @@ import { noteSchema } from '@/lib/etabib/inbox/schemas'
 import { addNote } from '@/lib/etabib/inbox/send'
 
 // POST /api/inbox/conversations/[id]/notes — internal note (staff only; never sent to WhatsApp)
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const actor = await requireInboxActor()
     const parsed = noteSchema.safeParse(await readJson(req, 16 * 1024))

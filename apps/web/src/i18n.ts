@@ -19,11 +19,14 @@ export const localeTimezones: Record<Locale, string> = {
   en: 'Asia/Karachi', // English — admin fallback
 }
 
-export default getRequestConfig(async ({ locale }) => {
+export default getRequestConfig(async ({ requestLocale }) => {
+  // next-intl v4: the locale comes from the [locale] segment / middleware
+  const locale = await requestLocale
   // Validate locale
-  if (!locales.includes(locale as Locale)) notFound()
+  if (!locale || !locales.includes(locale as Locale)) notFound()
 
   return {
+    locale,
     messages: (await import(`../../../messages/${locale}.json`)).default,
     timeZone: localeTimezones[locale as Locale],
     // Kabul is UTC+4:30, Karachi is UTC+5 — 30 min difference

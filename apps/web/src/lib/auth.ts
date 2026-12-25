@@ -5,6 +5,7 @@ import { users, userRoles, roles } from '@etabeeb/db/schema'
 import { eq, and, isNull } from 'drizzle-orm'
 import { normalizePhone } from './etabib/phone'
 import bcryptjs from 'bcryptjs'
+import { checkLoginAllowed, clientIp, recordLoginFailure, recordLoginSuccess } from './etabib/login-throttle'
 import type { NextAuthOptions } from 'next-auth'
 import type { JWT } from 'next-auth/jwt'
 
@@ -16,13 +17,20 @@ export const authOptions: NextAuthOptions = {
         phone: { label: 'Phone', type: 'text' },
         password: { label: 'Password', type: 'password' },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.phone || !credentials?.password) {
           return null
         }
 
         // Accept local formats (03…, 07…, 00…) as well as E.164
         const phone = normalizePhone(credentials.phone) ?? credentials.phone.trim()
+
+        // Brute-force protection: refuse before touching the password hash
+        const refused = checkLoginAllowed(phone, clientIp((req as { headers?: unknown } | undefined)?.headers))
+        if (refused) {
+          console.warn(`[etabib:auth] sign-in refused: ${refused}`)
+          return null
+        }
         const userResults = await db
           .select()
           .from(users)
@@ -30,13 +38,16 @@ export const authOptions: NextAuthOptions = {
 
         const user = userResults[0]
         if (!user || !user.passwordHash || !user.isActive || user.deletedAt) {
+          recordLoginFailure(phone)
           return null
         }
 
         const isPasswordValid = await bcryptjs.compare(credentials.password, user.passwordHash)
         if (!isPasswordValid) {
+          recordLoginFailure(phone)
           return null
         }
+        recordLoginSuccess(phone)
 
         const roleResults = await db
           .select({ name: roles.name })

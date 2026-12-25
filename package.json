@@ -2,7 +2,7 @@
   "name": "etabeeb",
   "version": "0.1.0",
   "private": true,
-  "description": "eTabeeb telemedicine platform — Kozhak Specialist Clinic",
+  "description": "eTabeeb telemedicine platform \u2014 Kozhak Specialist Clinic",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -29,5 +29,8 @@
     "node": ">=20.0.0",
     "npm": ">=10.0.0"
   },
-  "packageManager": "npm@11.19.0"
+  "packageManager": "npm@11.19.0",
+  "overrides": {
+    "postcss": "^8.5.35"
+  }
 }

@@ -7,7 +7,8 @@ import { dispatchOutboundJobs } from '@/lib/etabib/outbound'
 
 // POST /api/admin/cases/[id]/video/regenerate-link — audited: revoke every active
 // patient link and send the patient a new confirmation with a fresh link.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin()
     const result = await regeneratePatientVideoLink(parseCaseId(params.id), { type: 'ADMIN', id: admin.id })

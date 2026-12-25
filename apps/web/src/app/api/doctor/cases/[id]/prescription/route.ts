@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic'
 
 // GET /api/doctor/cases/[id]/prescription — current revision (draft or finalized),
 // revisions, voice notes, per-message delivery status, previous prescriptions.
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireV1Doctor()
     return NextResponse.json(await prescriptionState(parseCaseId(params.id)))
@@ -19,7 +20,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 
 // POST /api/doctor/cases/[id]/prescription — save the DRAFT (a finalized
 // prescription is never edited: create an amendment instead).
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     const caseId = parseCaseId(params.id)

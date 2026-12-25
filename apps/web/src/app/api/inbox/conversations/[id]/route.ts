@@ -6,7 +6,8 @@ import { conversationView } from '@/lib/etabib/inbox/queries'
 export const dynamic = 'force-dynamic'
 
 // GET /api/inbox/conversations/[id]?before=<iso> — conversation, a page of messages, notes, files, actions
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const actor = await requireInboxActor()
     const raw = req.nextUrl.searchParams.get('before')

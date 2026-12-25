@@ -25,7 +25,7 @@ const mockUser = vi.mocked(getCurrentUser)
 function loginAs(id: string | null, role = 'practitioner', mustChangePassword = false) {
   mockUser.mockResolvedValue(id ? ({ id, role, publicId: id, phone: '', displayName: 'Synthetic', locale: 'en', mustChangePassword } as SessionUser) : null)
 }
-const p = (id: string) => ({ params: { id } })
+const p = (id: string) => ({ params: Promise.resolve({ id }) })
 const req = (path: string) => new Request(`http://localhost${path}`)
 
 describe.skipIf(!hasTestDb)('P1 doctor', () => {
@@ -85,7 +85,7 @@ describe.skipIf(!hasTestDb)('P1 doctor', () => {
   it('UI path: postpone → propose new time → approve → start → prescription with all sections', async () => {
     const { id } = await caseAt('AWAITING_DOCTOR_APPROVAL', { adminId, doctorId })
     loginAs(doctorId)
-    const post = (route: (r: ReturnType<typeof jsonRequest>, c: { params: { id: string } }) => Promise<Response>, body: unknown) => route(jsonRequest("/x", body), p(id))
+    const post = (route: (r: ReturnType<typeof jsonRequest>, c: { params: Promise<{ id: string }> }) => Promise<Response>, body: unknown) => route(jsonRequest("/x", body), p(id))
 
     expect((await post(decisionRoute, { decision: 'POSTPONED' })).status).toBe(200)
     expect((await getCase(id)).status).toBe('AWAITING_DOCTOR_APPROVAL')

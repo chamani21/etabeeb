@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic'
 
 // POST /api/hooks/wa-media/[id] — n8n "eTabib - Media Intake" uploads a downloaded
 // patient file (multipart: file, mime_type). Shared-key auth; content is sniffed.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     requireHookKey(req)
     if (!isInboxEnabled()) throw new EtabibError('not_found', 'Not found', 404)

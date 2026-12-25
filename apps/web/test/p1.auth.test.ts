@@ -126,7 +126,7 @@ describe.skipIf(!hasTestDb)('P1 auth', () => {
   describe('admin-initiated reset', () => {
     async function issue(targetId: string) {
       loginAs(admin.id, 'administrator', false)
-      const res = await resetIssueRoute(jsonRequest('/x', {}), { params: { id: targetId } })
+      const res = await resetIssueRoute(jsonRequest('/x', {}), { params: Promise.resolve({ id: targetId }) })
       const body = await res.json()
       return { status: res.status, body, token: body.resetUrl ? new URL(body.resetUrl).hash.replace('#token=', '') : '' }
     }
@@ -187,7 +187,7 @@ describe.skipIf(!hasTestDb)('P1 auth', () => {
 
     it('only admins can issue; only staff accounts can be reset', async () => {
       loginAs(doctor.id, 'practitioner')
-      expect((await resetIssueRoute(jsonRequest('/x', {}), { params: { id: admin.id } })).status).toBe(403)
+      expect((await resetIssueRoute(jsonRequest('/x', {}), { params: Promise.resolve({ id: admin.id }) })).status).toBe(403)
       const patient = await createStaffUser('patient')
       expect((await issue(patient.id)).status).toBe(400)
       expect(await db.select().from(passwordResetTokens)).toHaveLength(0)

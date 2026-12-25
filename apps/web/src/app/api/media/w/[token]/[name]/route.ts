@@ -13,7 +13,11 @@ const notFound = () => new NextResponse('Not found', { status: 404, headers: { '
 // prescription message. Valid only with an unexpired HMAC-signed token naming one
 // finalized prescription page, one voice note or one staff-sent inbox file. No listing, no guessing.
 // <name> is cosmetic (voice notes use voice.ogg; older inbox links end in /file) and is not trusted.
-export async function GET(_req: NextRequest, { params }: { params: { token: string; name: string } }) {
+export async function GET(
+  _req: NextRequest,
+  props: { params: Promise<{ token: string; name: string }> }
+) {
+  const params = await props.params;
   const ref = verifyMediaToken(params.token)
   if (!ref) return notFound()
   let key: string | null | undefined

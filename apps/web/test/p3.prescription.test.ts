@@ -44,14 +44,14 @@ import { GET as adminFileRoute } from '@/app/api/admin/cases/[id]/prescription/f
 import { POST as adminResendRoute } from '@/app/api/admin/cases/[id]/prescription/resend/route'
 import { POST as completeRoute } from '@/app/api/doctor/cases/[id]/complete/route'
 import { GET as mediaRoute } from '@/app/api/media/w/[token]/[name]/route'
-import { hasTestDb, resetDb, createUser, jsonRequest, getCase, eventsFor, jobsOfType, caseAt, inbound } from './helpers'
+import { hasTestDb, resetDb, createUser, jsonRequest, getCase, eventsFor, jobsOfType, caseAt, inbound, dbError } from './helpers'
 
 const N8N_URL = 'https://n8n.example.test/webhook/outbound'
 type SessionUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>
 const mockUser = vi.mocked(getCurrentUser)
 const loginAs = (id: string | null, role = 'practitioner') =>
   mockUser.mockResolvedValue(id ? ({ id, role, publicId: id, phone: '', displayName: 'Syn', locale: 'en', mustChangePassword: false } as SessionUser) : null)
-const p = (id: string) => ({ params: { id } })
+const p = (id: string) => ({ params: Promise.resolve({ id }) })
 const getReq = (url: string) => new NextRequest(`http://localhost${url}`)
 const hasFfmpeg = spawnSync(process.env.FFMPEG_PATH || 'ffmpeg', ['-version']).status === 0
 
@@ -193,10 +193,10 @@ describe.skipIf(!hasTestDb)('prescription stage', () => {
       await finalizePrescription(id, DOCTOR())
       await expect(saveDraft(id, draft({ advice: 'tampered' }), DOCTOR())).rejects.toMatchObject({ code: 'prescription_locked', httpStatus: 409 })
       const [rx] = await rxOf(id)
-      await expect(db.update(prescriptions).set({ advice: 'tampered' }).where(eq(prescriptions.id, rx!.id))).rejects.toThrow(/locked/)
-      await expect(db.update(prescriptions).set({ workflowStatus: 'DRAFT' }).where(eq(prescriptions.id, rx!.id))).rejects.toThrow(/locked/)
-      await expect(db.insert(prescriptionItems).values({ prescriptionId: rx!.id, genericName: 'Injected' })).rejects.toThrow(/locked/)
-      await expect(db.delete(prescriptionItems).where(eq(prescriptionItems.prescriptionId, rx!.id))).rejects.toThrow(/locked/)
+      await expect(dbError(db.update(prescriptions).set({ advice: 'tampered' }).where(eq(prescriptions.id, rx!.id)))).rejects.toThrow(/locked/)
+      await expect(dbError(db.update(prescriptions).set({ workflowStatus: 'DRAFT' }).where(eq(prescriptions.id, rx!.id)))).rejects.toThrow(/locked/)
+      await expect(dbError(db.insert(prescriptionItems).values({ prescriptionId: rx!.id, genericName: 'Injected' }))).rejects.toThrow(/locked/)
+      await expect(dbError(db.delete(prescriptionItems).where(eq(prescriptionItems.prescriptionId, rx!.id)))).rejects.toThrow(/locked/)
       // render / delivery bookkeeping is still allowed
       await db.update(prescriptions).set({ renderError: null, deliveryRequestedAt: new Date() }).where(eq(prescriptions.id, rx!.id))
       expect((await rxOf(id))[0]!.advice).toBe('ډېرې اوبه وڅښئ.')
@@ -258,7 +258,7 @@ describe.skipIf(!hasTestDb)('prescription stage', () => {
       expect(v2.rxCode).toBe(d!.rxCode)
       const { loadRxDocument } = await import('@/lib/etabib/rx/service')
       expect((await loadRxDocument(d!.id)).rxNumber).toBe(d!.rxCode)
-      await expect(db.update(prescriptions).set({ rxCode: 'ZZZ22' }).where(eq(prescriptions.id, d!.id))).rejects.toThrow(/locked/)
+      await expect(dbError(db.update(prescriptions).set({ rxCode: 'ZZZ22' }).where(eq(prescriptions.id, d!.id)))).rejects.toThrow(/locked/)
       // codes are unique across prescriptions
       const other = await caseAt('IN_CONSULTATION', { adminId, doctorId })
       const o = await saveDraft(other.id, draft(), DOCTOR())
@@ -438,7 +438,7 @@ describe.skipIf(!hasTestDb)('prescription stage', () => {
       expect(voiceNote.durationMs).toBeGreaterThan(1500)
       expect(voiceNote.durationMs).toBeLessThan(2600)
       const token = signMediaToken({ kind: 'voice', id: voiceNote.id })
-      const audio = Buffer.from(await (await mediaRoute(getReq('/x'), { params: { token, name: 'voice.ogg' } })).arrayBuffer())
+      const audio = Buffer.from(await (await mediaRoute(getReq('/x'), { params: Promise.resolve({ token, name: 'voice.ogg' }) })).arrayBuffer())
       expect(audio.subarray(0, 4).toString()).toBe('OggS')
       expect(audio.includes(Buffer.from('OpusHead'))).toBe(true)
       expect(audio[audio.indexOf(Buffer.from('OpusHead')) + 9]).toBe(1) // mono
@@ -468,17 +468,17 @@ describe.skipIf(!hasTestDb)('prescription stage', () => {
 
     it('signed media links: valid works; tampered, wrong kind, expired, draft → 404', async () => {
       const { rx } = await sentCase()
-      const ok = await mediaRoute(getReq('/x'), { params: { token: signMediaToken({ kind: 'rx-image', id: rx.id, page: 1 }), name: 'page-1.png' } })
+      const ok = await mediaRoute(getReq('/x'), { params: Promise.resolve({ token: signMediaToken({ kind: 'rx-image', id: rx.id, page: 1 }), name: 'page-1.png' }) })
       expect(ok.status).toBe(200)
       expect(ok.headers.get('content-type')).toBe('image/png')
       const good = signMediaToken({ kind: 'rx-image', id: rx.id, page: 1 })
       const tampered = good.slice(0, -2) + (good.endsWith('A') ? 'BB' : 'AA')
       for (const token of [tampered, 'x.y', signMediaToken({ kind: 'rx-image', id: rx.id, page: 1 }, -10), signMediaToken({ kind: 'voice', id: rx.id })]) {
-        expect((await mediaRoute(getReq('/x'), { params: { token, name: 'a' } })).status).toBe(404)
+        expect((await mediaRoute(getReq('/x'), { params: Promise.resolve({ token, name: 'a' }) })).status).toBe(404)
       }
       const d = await caseAt('IN_CONSULTATION', { adminId, doctorId })
       const draftRx = await saveDraft(d.id, draft(), DOCTOR())
-      expect((await mediaRoute(getReq('/x'), { params: { token: signMediaToken({ kind: 'rx-image', id: draftRx.id, page: 1 }), name: 'a' } })).status).toBe(404)
+      expect((await mediaRoute(getReq('/x'), { params: Promise.resolve({ token: signMediaToken({ kind: 'rx-image', id: draftRx.id, page: 1 }), name: 'a' }) })).status).toBe(404)
     })
 
     it('staff file access: doctor + admin can view/download; wrong case → 404; patient / anonymous refused', async () => {

@@ -7,7 +7,8 @@ import { sendTextSchema } from '@/lib/etabib/inbox/schemas'
 import { sendText } from '@/lib/etabib/inbox/send'
 
 // POST /api/inbox/conversations/[id]/messages — owner's text reply to the patient (existing outbox → n8n)
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const actor = await requireInboxActor()
     const parsed = sendTextSchema.safeParse(await readJson(req, 32 * 1024))

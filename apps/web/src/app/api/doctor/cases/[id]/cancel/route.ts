@@ -8,7 +8,8 @@ import { closeLiveKitRoom } from '@/lib/etabib/video'
 
 // POST /api/doctor/cases/[id]/cancel — Dr. Jalaluddin cancels a case awaiting approval or confirmed
 // (never after IN_CONSULTATION). Reason required; repeat on a CANCELLED case is a no-op.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     const caseId = parseCaseId(params.id)

@@ -7,7 +7,8 @@ import { getRoomPresence, getVideoSummary } from '@/lib/etabib/video'
 export const dynamic = 'force-dynamic'
 
 // GET /api/doctor/cases/[id]/video/status — session status + who is in the room
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireV1Doctor()
     const caseId = parseCaseId(params.id)

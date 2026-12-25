@@ -6,7 +6,8 @@ import { copyMedicinesIntoDraft } from '@/lib/etabib/rx/service'
 
 // POST /api/doctor/cases/[id]/prescription/copy — copy medicines of a previous
 // prescription (same patient) into this case's draft. The old one is untouched.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     const parsed = rxCopySchema.safeParse(await readJson(req))

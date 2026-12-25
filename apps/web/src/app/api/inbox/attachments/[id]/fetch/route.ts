@@ -4,7 +4,8 @@ import { requireInboxActor } from '@/lib/etabib/inbox/access'
 import { retryAttachmentFetch } from '@/lib/etabib/inbox/files'
 
 // POST /api/inbox/attachments/[id]/fetch — retry downloading a patient file from WhatsApp
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const actor = await requireInboxActor()
     await retryAttachmentFetch(actor, params.id)

@@ -1,11 +1,17 @@
 import { getTranslations } from 'next-intl/server'
 
 // Home page — will be progressively enhanced with Stitch screen 688d1f67...
-export default async function HomePage({
-  params: { locale },
-}: {
-  params: { locale: string }
-}) {
+export default async function HomePage(
+  props: {
+    params: Promise<{ locale: string }>
+  }
+) {
+  const params = await props.params;
+
+  const {
+    locale
+  } = params;
+
   const t = await getTranslations('home')
 
   return (

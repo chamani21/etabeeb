@@ -8,7 +8,8 @@ import { getCaseDetailForDoctor } from '@/lib/etabib/queries'
 export const dynamic = 'force-dynamic'
 
 // GET /api/doctor/cases/[id] — clinical view (no payment amount/reference/confirmer)
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireV1Doctor()
     return NextResponse.json({ success: true, ...(await getCaseDetailForDoctor(parseCaseId(params.id))) })

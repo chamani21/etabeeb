@@ -9,7 +9,8 @@ import { sendAudio } from '@/lib/etabib/inbox/send'
 export const dynamic = 'force-dynamic'
 
 // POST /api/inbox/conversations/[id]/audio — recorded voice message (multipart: audio, clientRequestKey, expectedVersion)
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const actor = await requireInboxActor()
     if (Number(req.headers.get('content-length') ?? 0) > VOICE_MAX_BYTES + 64 * 1024) throw new EtabibError('invalid_audio', 'The recording is too large (max 10 MB)', 413)

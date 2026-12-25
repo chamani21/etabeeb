@@ -8,7 +8,8 @@ import { closeLiveKitRoom } from '@/lib/etabib/video'
 
 // POST /api/admin/cases/[id]/cancel — admin cancels before the consultation starts
 // (ADMIN_INTAKE … CONFIRMED). Reason required; repeat on a CANCELLED case is a no-op.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin()
     const caseId = parseCaseId(params.id)

@@ -7,7 +7,8 @@ import { dispatchOutboundJobs } from '@/lib/etabib/outbound'
 
 // POST /api/doctor/cases/[id]/decision — Dr. Jalaluddin's time decision
 // APPROVED (+approvedTime) → CONFIRMED; other decisions never confirm.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     const caseId = parseCaseId(params.id)

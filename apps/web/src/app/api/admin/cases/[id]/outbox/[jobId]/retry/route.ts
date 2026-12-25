@@ -6,7 +6,8 @@ import { retryOutboundJob } from '@/lib/etabib/cases'
 import { dispatchOutboundJobs } from '@/lib/etabib/outbound'
 
 // POST /api/admin/cases/[id]/outbox/[jobId]/retry — re-send a FAILED WhatsApp message (same idempotency key)
-export async function POST(_req: Request, { params }: { params: { id: string; jobId: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string; jobId: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin()
     const caseId = parseCaseId(params.id)

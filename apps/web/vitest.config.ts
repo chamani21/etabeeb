@@ -16,5 +16,7 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 20_000,
     hookTimeout: 60_000,
+    // next-intl v4 ships ESM that imports 'next/server' without an extension
+    server: { deps: { inline: ['next-intl'] } },
   },
 })

@@ -9,7 +9,8 @@ import { closeLiveKitRoom } from '@/lib/etabib/video'
 // POST /api/doctor/cases/[id]/prescription/send — queue the finalized prescription
 // image(s) (+ voice) for WhatsApp. {complete:true} = "Send & Complete Consultation";
 // otherwise the video call stays open. Idempotent per page / voice note.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     const parsed = rxSendSchema.safeParse(await readJson(req).catch(() => ({})))

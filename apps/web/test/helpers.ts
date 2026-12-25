@@ -168,3 +168,18 @@ export async function createStaffUser(
   await db.insert(userRoles).values({ userId: u!.id, roleId })
   return { id: u!.id, phone }
 }
+
+/**
+ * drizzle-orm ≥0.44 wraps driver errors ("Failed query: …") and keeps the
+ * PostgreSQL error (e.g. a trigger's RAISE message) in `cause`. Expose both.
+ */
+export function dbError(p: PromiseLike<unknown>): Promise<never> {
+  return Promise.resolve(p).then(
+    () => {
+      throw new Error('expected the database to reject this statement')
+    },
+    (e: { message?: string; cause?: { message?: string } }) => {
+      throw new Error(`${e?.message ?? ''} ${e?.cause?.message ?? ''}`)
+    }
+  )
+}

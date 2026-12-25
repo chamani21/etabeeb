@@ -10,7 +10,11 @@ const voiceIdOf = (v: string) => {
 }
 
 // GET — the original recording for playback in the doctor's browser (authenticated, private)
-export async function GET(_req: NextRequest, { params }: { params: { id: string; voiceId: string } }) {
+export async function GET(
+  _req: NextRequest,
+  props: { params: Promise<{ id: string; voiceId: string }> }
+) {
+  const params = await props.params;
   try {
     await requireV1Doctor()
     const audio = await voiceAudioForCase(parseCaseId(params.id), voiceIdOf(params.voiceId))
@@ -22,7 +26,11 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string;
 }
 
 // PATCH — include / exclude from delivery (before it was sent)
-export async function PATCH(req: NextRequest, { params }: { params: { id: string; voiceId: string } }) {
+export async function PATCH(
+  req: NextRequest,
+  props: { params: Promise<{ id: string; voiceId: string }> }
+) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     const parsed = rxVoicePatchSchema.safeParse(await readJson(req))
@@ -35,7 +43,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 // DELETE — remove (before it was sent); the audit trail keeps the event
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string; voiceId: string } }) {
+export async function DELETE(
+  _req: NextRequest,
+  props: { params: Promise<{ id: string; voiceId: string }> }
+) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     await updateVoiceNote(parseCaseId(params.id), voiceIdOf(params.voiceId), { type: 'DOCTOR', id: doctor.id }, { delete: true })

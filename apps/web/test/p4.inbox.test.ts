@@ -117,7 +117,7 @@ describe.skipIf(!hasTestDb)('shared WhatsApp inbox', () => {
       expect(await db.select().from(waConversations)).toHaveLength(0)
       expect(await db.select().from(waMessages)).toHaveLength(0)
       login(admin.id, 'administrator')
-      const res = await viewRoute(new NextRequest('http://localhost/api/inbox/conversations/x'), { params: { id: '00000000-0000-0000-0000-000000000000' } })
+      const res = await viewRoute(new NextRequest('http://localhost/api/inbox/conversations/x'), { params: Promise.resolve({ id: '00000000-0000-0000-0000-000000000000' }) })
       expect(res.status).toBe(404)
     })
   })
@@ -648,7 +648,7 @@ describe.skipIf(!hasTestDb)('shared WhatsApp inbox', () => {
       expect(doc).toMatchObject({ messageKind: 'document', media: { filename: 'eTabeeb-document.pdf' } })
       // WhatsApp fetches the staff file through a signed link
       const token = String(image.media.link).split('/api/media/w/')[1]!.split('/')[0]!
-      const served = await mediaRoute(new NextRequest(image.media.link), { params: { token: token!, name: 'file' } })
+      const served = await mediaRoute(new NextRequest(image.media.link), { params: Promise.resolve({ token: token!, name: 'file' }) })
       expect(served.status).toBe(200)
       expect(served.headers.get('content-type')).toBe('image/png')
     })
@@ -682,7 +682,7 @@ describe.skipIf(!hasTestDb)('shared WhatsApp inbox', () => {
       const token = String(body.media.link).split('/api/media/w/')[1]!.split('/')[0]!
       const ogg = (await getFile(att!.deliveryKey!))!
       for (const name of ['voice.ogg', 'file']) {
-        const served = await mediaRoute(new NextRequest(body.media.link), { params: { token, name } })
+        const served = await mediaRoute(new NextRequest(body.media.link), { params: Promise.resolve({ token, name }) })
         expect(served.status).toBe(200)
         expect(served.headers.get('content-type')).toBe('audio/ogg')
         expect(served.headers.get('content-disposition')).toBe('inline; filename="voice.ogg"')
@@ -740,7 +740,7 @@ describe.skipIf(!hasTestDb)('shared WhatsApp inbox', () => {
         const form = new FormData()
         form.append('file', new Blob([PDF]), 'x')
         form.append('mime_type', 'application/pdf')
-        return mediaUploadHook(new NextRequest(`http://localhost/api/hooks/wa-media/${attId}`, { method: 'POST', body: form, headers: { 'x-etabib-key': HOOK_KEY } }), { params: { id: attId } })
+        return mediaUploadHook(new NextRequest(`http://localhost/api/hooks/wa-media/${attId}`, { method: 'POST', body: form, headers: { 'x-etabib-key': HOOK_KEY } }), { params: Promise.resolve({ id: attId }) })
       }
       expect((await upload()).status).toBe(200)
       expect(await (await upload()).json()).toMatchObject({ already: true })
@@ -753,7 +753,7 @@ describe.skipIf(!hasTestDb)('shared WhatsApp inbox', () => {
       expect(file.filename).not.toContain('Ahmad')
       // Patient uploads are never reachable through the public signed media route
       const { signMediaToken } = await import('@/lib/etabib/media-links')
-      const res = await mediaRoute(new NextRequest('http://localhost/x'), { params: { token: signMediaToken({ kind: 'wa-att', id: attId }), name: 'file' } })
+      const res = await mediaRoute(new NextRequest('http://localhost/x'), { params: Promise.resolve({ token: signMediaToken({ kind: 'wa-att', id: attId }), name: 'file' }) })
       expect(res.status).toBe(404)
     })
 
@@ -763,23 +763,23 @@ describe.skipIf(!hasTestDb)('shared WhatsApp inbox', () => {
       const attId = r.mediaFetchIds![0]!
       const form = new FormData()
       form.append('file', new Blob([PNG]), 'x')
-      const up = await mediaUploadHook(new NextRequest(`http://localhost/api/hooks/wa-media/${attId}`, { method: 'POST', body: form, headers: { 'x-etabib-key': HOOK_KEY } }), { params: { id: attId } })
+      const up = await mediaUploadHook(new NextRequest(`http://localhost/api/hooks/wa-media/${attId}`, { method: 'POST', body: form, headers: { 'x-etabib-key': HOOK_KEY } }), { params: Promise.resolve({ id: attId }) })
       expect(await up.json()).toMatchObject({ success: true })
       // The doctor has no involvement with this contact yet → 404 (no existence leak)
       await expect(readAttachment(D(), attId)).rejects.toMatchObject({ code: 'not_found' })
       login(null, 'administrator')
-      expect((await attachmentRoute(new NextRequest(`http://localhost/api/inbox/attachments/${attId}`), { params: { id: attId } })).status).toBe(401)
+      expect((await attachmentRoute(new NextRequest(`http://localhost/api/inbox/attachments/${attId}`), { params: Promise.resolve({ id: attId }) })).status).toBe(401)
       login(doctor.id, 'practitioner')
-      expect((await attachmentRoute(new NextRequest(`http://localhost/api/inbox/attachments/${attId}`), { params: { id: attId } })).status).toBe(404)
+      expect((await attachmentRoute(new NextRequest(`http://localhost/api/inbox/attachments/${attId}`), { params: Promise.resolve({ id: attId }) })).status).toBe(404)
       login(admin.id, 'administrator')
-      const ok = await attachmentRoute(new NextRequest(`http://localhost/api/inbox/attachments/${attId}`), { params: { id: attId } })
+      const ok = await attachmentRoute(new NextRequest(`http://localhost/api/inbox/attachments/${attId}`), { params: Promise.resolve({ id: attId }) })
       expect(ok.status).toBe(200)
       expect(ok.headers.get('cache-control')).toContain('no-store')
       // Linking a file to another contact's case is refused
       const other = await caseAt('ADMIN_INTAKE', { adminId: admin.id, doctorId: doctor.id })
       await expect(updateAttachment(A(), attId, { caseId: other.id })).rejects.toMatchObject({ code: 'validation_error' })
       // The upload hook needs the shared key
-      const bad = await mediaUploadHook(new NextRequest(`http://localhost/api/hooks/wa-media/${attId}`, { method: 'POST', body: new FormData() }), { params: { id: attId } })
+      const bad = await mediaUploadHook(new NextRequest(`http://localhost/api/hooks/wa-media/${attId}`, { method: 'POST', body: new FormData() }), { params: Promise.resolve({ id: attId }) })
       expect(bad.status).toBe(401)
     })
 
@@ -803,7 +803,7 @@ describe.skipIf(!hasTestDb)('shared WhatsApp inbox', () => {
       const r = await processInboundMessage(msg(phone, null, { type: 'image', media: { id: 'MEDIA.FAIL.1', mimeType: 'image/jpeg', filename: null, caption: null } }))
       const attId = r.mediaFetchIds![0]!
       await requestMediaFetches([attId])
-      const res = await mediaFailedHook(jsonRequest(`/api/hooks/wa-media/${attId}/failed`, { attachment_id: attId, error: 'Graph timeout' }, { 'x-etabib-key': HOOK_KEY }), { params: { id: attId } })
+      const res = await mediaFailedHook(jsonRequest(`/api/hooks/wa-media/${attId}/failed`, { attachment_id: attId, error: 'Graph timeout' }, { 'x-etabib-key': HOOK_KEY }), { params: Promise.resolve({ id: attId }) })
       expect(res.status).toBe(200)
       let [att] = await db.select().from(waAttachments).where(eq(waAttachments.id, attId))
       expect(att!.fetchStatus).toBe('FAILED')
@@ -832,11 +832,11 @@ describe.skipIf(!hasTestDb)('shared WhatsApp inbox', () => {
       login(admin.id, 'administrator')
       const k = key()
       const body = { body: 'via route', clientRequestKey: k, expectedVersion: c.ownerVersion }
-      expect((await sendRoute(jsonRequest(`/api/inbox/conversations/${c.id}/messages`, body), { params: { id: c.id } })).status).toBe(201)
-      expect((await sendRoute(jsonRequest(`/api/inbox/conversations/${c.id}/messages`, body), { params: { id: c.id } })).status).toBe(200)
+      expect((await sendRoute(jsonRequest(`/api/inbox/conversations/${c.id}/messages`, body), { params: Promise.resolve({ id: c.id }) })).status).toBe(201)
+      expect((await sendRoute(jsonRequest(`/api/inbox/conversations/${c.id}/messages`, body), { params: Promise.resolve({ id: c.id }) })).status).toBe(200)
       login(admin2.id, 'administrator')
-      expect((await sendRoute(jsonRequest(`/api/inbox/conversations/${c.id}/messages`, { ...body, clientRequestKey: key() }), { params: { id: c.id } })).status).toBe(403)
-      const view = await (await viewRoute(new NextRequest(`http://localhost/api/inbox/conversations/${c.id}`), { params: { id: c.id } })).json()
+      expect((await sendRoute(jsonRequest(`/api/inbox/conversations/${c.id}/messages`, { ...body, clientRequestKey: key() }), { params: Promise.resolve({ id: c.id }) })).status).toBe(403)
+      const view = await (await viewRoute(new NextRequest(`http://localhost/api/inbox/conversations/${c.id}`), { params: Promise.resolve({ id: c.id }) })).json()
       expect(view.conversation.owner).toBe('ADMIN')
       expect(view.me.isOwner).toBe(false)
       expect(view.actions).toContain('take_back')

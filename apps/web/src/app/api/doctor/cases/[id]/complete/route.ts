@@ -7,7 +7,8 @@ import { closeLiveKitRoom } from '@/lib/etabib/video'
 
 // POST /api/doctor/cases/[id]/complete — the doctor deliberately ends the
 // consultation (prescription finalized and sent): COMPLETED, video closed.
-export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     const { videoRoomToClose, ...result } = await completeConsultation(parseCaseId(params.id), { type: 'DOCTOR', id: doctor.id })

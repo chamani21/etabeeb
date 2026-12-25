@@ -5,7 +5,8 @@ import { adminNotesSchema, parseCaseId, readJson } from '@/lib/etabib/schemas'
 import { updateAdminNotes } from '@/lib/etabib/cases'
 
 // POST /api/admin/cases/[id]/notes — operational admin notes (never sent to WhatsApp)
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin()
     const caseId = parseCaseId(params.id)

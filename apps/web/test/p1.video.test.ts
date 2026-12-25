@@ -35,7 +35,7 @@ type SessionUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>
 const mockUser = vi.mocked(getCurrentUser)
 const loginAs = (id: string | null, role = 'practitioner') =>
   mockUser.mockResolvedValue(id ? ({ id, role, publicId: id, phone: '', displayName: 'Syn', locale: 'en', mustChangePassword: false } as SessionUser) : null)
-const p = (id: string) => ({ params: { id } })
+const p = (id: string) => ({ params: Promise.resolve({ id }) })
 const tokenOf = (url: string) => url.split('/consult/')[1]!
 const access = async (token: string) => (await patientAccessRoute(jsonRequest('/x', { token }))).json()
 const patientToken = (token: string) => patientTokenRoute(jsonRequest('/x', { token }))

@@ -8,7 +8,8 @@ import { getCaseDetailForAdmin } from '@/lib/etabib/queries'
 export const dynamic = 'force-dynamic'
 
 // GET /api/admin/cases/[id] — full case, audit trail, outbox (masked recipients), prescription
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireAdmin()
     return NextResponse.json({ success: true, ...(await getCaseDetailForAdmin(parseCaseId(params.id))) })

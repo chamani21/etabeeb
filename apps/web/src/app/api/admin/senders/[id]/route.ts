@@ -5,7 +5,8 @@ import { caseIdSchema, readJson, senderUpdateSchema } from '@/lib/etabib/schemas
 import { updateSender } from '@/lib/etabib/senders'
 
 // PATCH /api/admin/senders/[id] — edit label/purpose/notes or (de)activate. No hard delete.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin()
     if (!caseIdSchema.safeParse(params.id).success) throw new EtabibError('invalid_id', 'Invalid sender id', 400)

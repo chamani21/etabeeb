@@ -7,7 +7,8 @@ import { dispatchOutboundJobs } from '@/lib/etabib/outbound'
 
 // POST /api/admin/cases/[id]/request-doctor-approval — ask Dr. Jalaluddin to approve a time
 // PAYMENT_RECEIVED → AWAITING_DOCTOR_APPROVAL (+ DOCTOR_APPROVAL_REQUEST outbound job)
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin()
     const caseId = parseCaseId(params.id)

@@ -7,7 +7,8 @@ import { changeOwnership } from '@/lib/etabib/inbox/ownership'
 import { ownershipSchema } from '@/lib/etabib/inbox/schemas'
 
 // POST /api/inbox/conversations/[id]/ownership — take over / request doctor / accept / decline / return / take back / resume bot
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const actor = await requireInboxActor()
     const parsed = ownershipSchema.safeParse(await readJson(req, 16 * 1024))

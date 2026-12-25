@@ -10,7 +10,8 @@ import { conversationByPhone } from '@/lib/etabib/inbox/core'
 export const dynamic = 'force-dynamic'
 
 // GET /api/inbox/by-case/[caseId] — the WhatsApp conversation of a case's contact (for the case page)
-export async function GET(_req: Request, { params }: { params: { caseId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ caseId: string }> }) {
+  const params = await props.params;
   try {
     const actor = await requireInboxActor()
     const caseId = parseCaseId(params.caseId)

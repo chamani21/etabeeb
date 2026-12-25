@@ -6,7 +6,8 @@ import { finalizePrescription } from '@/lib/etabib/rx/service'
 
 // POST /api/doctor/cases/[id]/prescription/finalize — lock the draft (immutable),
 // render image(s) + PDF. Idempotent. Does not send and does not end the call.
-export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     const { prescription, changed } = await finalizePrescription(parseCaseId(params.id), { type: 'DOCTOR', id: doctor.id })

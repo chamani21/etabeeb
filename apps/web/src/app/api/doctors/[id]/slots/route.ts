@@ -5,10 +5,8 @@ import { practitioners, availabilityRules, availabilityExceptions, appointments 
 import { eq, and, gte, lt, or } from 'drizzle-orm'
 
 // GET /api/doctors/[id]/slots?date=2026-09-22 — Get available slots for a doctor
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const url = new URL(req.url)
     const dateStr = url.searchParams.get('date')

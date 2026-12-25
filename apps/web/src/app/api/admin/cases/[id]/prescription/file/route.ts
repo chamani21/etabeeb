@@ -5,7 +5,8 @@ import { parseCaseId } from '@/lib/etabib/schemas'
 import { prescriptionFileResponse } from '@/lib/etabib/rx/file-response'
 
 // GET /api/admin/cases/[id]/prescription/file?rx=&kind=image|pdf&page=&download=1 (view/download only)
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     await requireAdmin()
     return await prescriptionFileResponse(req, parseCaseId(params.id))

@@ -22,6 +22,7 @@ import {
   caseAt,
   future,
   intake,
+  dbError,
 } from './helpers'
 
 const SYSTEM: Actor = { type: 'SYSTEM', id: null }
@@ -61,10 +62,10 @@ describe.skipIf(!hasTestDb)('eTabib V1 — database model', () => {
       ['CASE_CREATED', null, 'NEW'],
       ['ADMIN_INTAKE_REQUESTED', 'NEW', 'ADMIN_INTAKE'],
     ])
-    await expect(db.update(caseEvents).set({ eventType: 'TAMPERED' }).where(eq(caseEvents.consultationId, c.id))).rejects.toThrow(
+    await expect(dbError(db.update(caseEvents).set({ eventType: 'TAMPERED' }).where(eq(caseEvents.consultationId, c.id)))).rejects.toThrow(
       /append-only/,
     )
-    await expect(db.delete(caseEvents).where(eq(caseEvents.consultationId, c.id))).rejects.toThrow(/append-only/)
+    await expect(dbError(db.delete(caseEvents).where(eq(caseEvents.consultationId, c.id)))).rejects.toThrow(/append-only/)
   })
 
   it('DB check constraint blocks CONFIRMED without payment + doctor approval (backstop)', async () => {

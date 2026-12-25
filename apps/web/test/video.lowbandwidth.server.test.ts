@@ -103,7 +103,7 @@ describe.skipIf(!hasTestDb)('low-bandwidth calls: a dropped connection is never 
     expect(second.expiresInSeconds).toBe(LIVEKIT_TOKEN_TTL_SECONDS) // TTL unchanged (15 min)
     expect(claims.sub).toBe((await new TokenVerifier(LK.key, LK.secret).verify(first.participantToken)).sub) // same identity → replaces a stale connection
     loginAs(doctorId)
-    expect((await doctorTokenRoute(jsonRequest('/x', {}), { params: { id } })).status).toBe(200)
+    expect((await doctorTokenRoute(jsonRequest('/x', {}), { params: Promise.resolve({ id }) })).status).toBe(200)
     expect((await getCase(id)).status).toBe('IN_CONSULTATION')
   })
 })

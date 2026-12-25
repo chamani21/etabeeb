@@ -4,10 +4,8 @@ import { prescriptions, prescriptionItems, prescriptionVerifications, users } fr
 import { eq } from 'drizzle-orm'
 
 // GET /api/prescriptions/verify/[token] — Public prescription verification
-export async function GET(
-  req: NextRequest,
-  { params }: { params: { token: string } }
-) {
+export async function GET(req: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   try {
     const results = await db
       .select()

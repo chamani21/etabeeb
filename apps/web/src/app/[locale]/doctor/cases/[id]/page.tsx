@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, use } from 'react';
 import { api } from '@/components/staff/api'
 import { clinicLocalToIso, fmtTime, isoToClinicLocal, shortId } from '@/components/staff/format'
 import { Button, Card, Dl, Field, Notice, StatusBadge, inputCls, useAction } from '@/components/staff/ui'
@@ -16,7 +16,8 @@ const VideoRoom = dynamic(() => import('@/components/video/VideoRoom').then((m) 
 
 type Detail = { case: any; events: any[]; prescription: any; prescriptionDelivery: any; documents: unknown[]; deliveryMode: 'text'; video: any }
 
-export default function DoctorCaseDetailPage({ params }: { params: { id: string } }) {
+export default function DoctorCaseDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = use(props.params);
   const [data, setData] = useState<Detail | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const load = useCallback(async () => {
@@ -135,7 +136,7 @@ function DecisionForm({ c, onDone }: { c: any; onDone: () => Promise<void> }) {
         {message && <Notice kind="success">{message}</Notice>}
       </div>
     </Card>
-  )
+  );
 }
 
 function StartCard({ caseId, approvedTime, onDone }: { caseId: string; approvedTime: string; onDone: () => Promise<void> }) {

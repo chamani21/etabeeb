@@ -49,7 +49,7 @@ function loginAs(id: string | null, role = 'administrator') {
 }
 
 const hookHeaders = { 'x-etabib-key': HOOK_KEY }
-const params = (id: string) => ({ params: { id } })
+const params = (id: string) => ({ params: Promise.resolve({ id }) })
 let wamidN = 0
 async function sendWhatsApp(from: string, text: string, wamid = `wamid.API.${Date.now()}.${++wamidN}`) {
   const res = await whatsappHook(jsonRequest('/api/hooks/whatsapp', metaPayload(from, wamid, text), hookHeaders))

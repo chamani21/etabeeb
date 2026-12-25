@@ -23,7 +23,7 @@ import { PATCH as senderPatch } from '@/app/api/admin/senders/[id]/route'
 import { GET as statusRoute } from '@/app/api/admin/status/route'
 import { POST as decisionRoute } from '@/app/api/doctor/cases/[id]/decision/route'
 import { POST as dispatchHook } from '@/app/api/hooks/outbox-dispatch/route'
-import { hasTestDb, HOOK_KEY, resetDb, createUser, jsonRequest, getCase, eventsFor, jobsOfType, caseAt, future, intake } from './helpers'
+import { hasTestDb, HOOK_KEY, resetDb, createUser, jsonRequest, getCase, eventsFor, jobsOfType, caseAt, future, intake, dbError } from './helpers'
 
 type SessionUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>
 const mockUser = vi.mocked(getCurrentUser)
@@ -33,7 +33,7 @@ function loginAs(id: string | null, role = 'administrator', mustChangePassword =
 const get = (path: string) => new NextRequest(`http://localhost${path}`)
 const patchReq = (path: string, body: unknown) =>
   new NextRequest(`http://localhost${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-const p = (id: string) => ({ params: { id } })
+const p = (id: string) => ({ params: Promise.resolve({ id }) })
 
 describe.skipIf(!hasTestDb)('P1 admin', () => {
   let adminId: string
@@ -184,8 +184,8 @@ describe.skipIf(!hasTestDb)('P1 admin', () => {
       vi.stubGlobal('fetch', fetchMock)
       loginAs(adminId)
 
-      expect((await retryRoute(jsonRequest('/x', {}), { params: { id: other.id, jobId: job!.id } })).status).toBe(404)
-      const res = await retryRoute(jsonRequest('/x', {}), { params: { id, jobId: job!.id } })
+      expect((await retryRoute(jsonRequest('/x', {}), { params: Promise.resolve({ id: other.id, jobId: job!.id }) })).status).toBe(404)
+      const res = await retryRoute(jsonRequest('/x', {}), { params: Promise.resolve({ id, jobId: job!.id }) })
       expect(res.status).toBe(200)
       expect((await res.json()).dispatched).toBe(true)
       expect(JSON.parse(fetchMock.mock.calls[0]![1].body).idempotencyKey).toBe(job!.idempotencyKey)
@@ -194,9 +194,9 @@ describe.skipIf(!hasTestDb)('P1 admin', () => {
       expect((await eventsFor(id)).map((e) => e.eventType)).toContain('OUTBOX_RETRY_REQUESTED')
 
       await db.update(notificationOutbox).set({ status: 'sent' }).where(eq(notificationOutbox.id, job!.id))
-      expect((await retryRoute(jsonRequest('/x', {}), { params: { id, jobId: job!.id } })).status).toBe(409)
+      expect((await retryRoute(jsonRequest('/x', {}), { params: Promise.resolve({ id, jobId: job!.id }) })).status).toBe(409)
       loginAs(doctorId, 'practitioner')
-      expect((await retryRoute(jsonRequest('/x', {}), { params: { id, jobId: job!.id } })).status).toBe(403)
+      expect((await retryRoute(jsonRequest('/x', {}), { params: Promise.resolve({ id, jobId: job!.id }) })).status).toBe(403)
     })
   })
 
@@ -235,8 +235,8 @@ describe.skipIf(!hasTestDb)('P1 admin', () => {
     it('staff_audit_events is append-only', async () => {
       loginAs(adminId)
       await sendersPost(jsonRequest('/api/admin/senders', { phone: '03001112224', label: 'x', purpose: 'STAFF' }))
-      await expect(db.execute(sql`UPDATE staff_audit_events SET action = 'X'`)).rejects.toThrow(/append-only/)
-      await expect(db.execute(sql`DELETE FROM staff_audit_events`)).rejects.toThrow(/append-only/)
+      await expect(dbError(db.execute(sql`UPDATE staff_audit_events SET action = 'X'`))).rejects.toThrow(/append-only/)
+      await expect(dbError(db.execute(sql`DELETE FROM staff_audit_events`))).rejects.toThrow(/append-only/)
     })
   })
 

@@ -9,7 +9,8 @@ import { markFetchFailed } from '@/lib/etabib/inbox/media'
 const schema = z.object({ attachment_id: z.string().uuid().optional(), error: z.string().max(300).optional() }).passthrough()
 
 // POST /api/hooks/wa-media/[id]/failed — n8n could not download the file (staff see it and can retry)
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     requireHookKey(req)
     if (!isInboxEnabled() || !/^[0-9a-f-]{36}$/i.test(params.id)) throw new EtabibError('not_found', 'Not found', 404)

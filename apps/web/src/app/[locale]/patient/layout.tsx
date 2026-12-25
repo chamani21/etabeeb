@@ -2,13 +2,22 @@ import React from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-export default async function PatientLayout({
-  children,
-  params: { locale }
-}: {
-  children: React.ReactNode;
-  params: { locale: string };
-}) {
+export default async function PatientLayout(
+  props: {
+    children: React.ReactNode;
+    params: Promise<{ locale: string }>;
+  }
+) {
+  const params = await props.params;
+
+  const {
+    locale
+  } = params;
+
+  const {
+    children
+  } = props;
+
   // Mock session check
   const isAuthenticated = true;
   if (!isAuthenticated) {

@@ -7,7 +7,8 @@ import { dispatchOutboundJobs } from '@/lib/etabib/outbound'
 
 // POST /api/doctor/cases/[id]/prescription/send-voice — send voice note(s) recorded
 // after the prescription was sent (idempotent per voice note).
-export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const doctor = await requireV1Doctor()
     const { jobs } = await sendVoiceNotes(parseCaseId(params.id), { type: 'DOCTOR', id: doctor.id })

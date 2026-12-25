@@ -7,7 +7,8 @@ import { dispatchOutboundJobs } from '@/lib/etabib/outbound'
 
 // POST /api/admin/cases/[id]/prescription/resend — send the already-rendered
 // finalized prescription image(s) again (audited; never edits clinical content).
-export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin()
     const result = await resendPrescription(parseCaseId(params.id), { type: 'ADMIN', id: admin.id })

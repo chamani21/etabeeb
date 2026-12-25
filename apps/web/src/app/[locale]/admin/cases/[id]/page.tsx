@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, use } from 'react';
 import { api } from '@/components/staff/api'
 import { clinicLocalToIso, fmtTime, isoToClinicLocal, shortId } from '@/components/staff/format'
 import { Button, Card, Dl, Field, Notice, StatusBadge, inputCls, useAction } from '@/components/staff/ui'
@@ -21,7 +21,8 @@ type Detail = {
   video: any
 }
 
-export default function AdminCaseDetailPage({ params }: { params: { id: string } }) {
+export default function AdminCaseDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = use(props.params);
   const [data, setData] = useState<Detail | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const load = useCallback(async () => {
@@ -235,7 +236,7 @@ function ApprovalRequestForm({ c, onDone }: { c: any; onDone: () => Promise<void
         {message && <Notice kind="success">{message}</Notice>}
       </div>
     </Card>
-  )
+  );
 }
 
 function NotesForm({ c, onDone }: { c: any; onDone: () => Promise<void> }) {

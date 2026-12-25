@@ -8,7 +8,8 @@ import { attachmentPatchSchema } from '@/lib/etabib/inbox/schemas'
 export const dynamic = 'force-dynamic'
 
 // GET /api/inbox/attachments/[id] — authorized streaming of the stored original (inline; ?download=1)
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const actor = await requireInboxActor()
     const file = await readAttachment(actor, params.id)
@@ -29,7 +30,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 }
 
 // PATCH /api/inbox/attachments/[id] — case association, label, flag for doctor, mark reviewed
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const actor = await requireInboxActor()
     const parsed = attachmentPatchSchema.safeParse(await readJson(req, 8 * 1024))

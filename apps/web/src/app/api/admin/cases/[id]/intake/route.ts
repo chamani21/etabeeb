@@ -6,7 +6,8 @@ import { submitAdminIntake } from '@/lib/etabib/cases'
 
 // POST /api/admin/cases/[id]/intake — admin clinical intake
 // ADMIN_INTAKE → INTAKE_COMPLETE → AWAITING_PAYMENT
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin()
     const caseId = parseCaseId(params.id)

@@ -7,8 +7,9 @@ export const metadata = { robots: { index: false, follow: false }, title: 'eTabe
 
 // Public QR verification: confirms a prescription is genuine. Shows NO patient,
 // diagnosis or medication data. 128-bit random token; per-IP rate limited.
-export default async function RxVerifyPage({ params }: { params: { token: string } }) {
-  const ip = (headers().get('x-forwarded-for') ?? '').split(',')[0]!.trim() || 'unknown'
+export default async function RxVerifyPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
+  const ip = ((await headers()).get('x-forwarded-for') ?? '').split(',')[0]!.trim() || 'unknown'
   const limited = rateLimited(`rx-verify:${ip}`, 30, 60_000)
   const rx = limited ? null : await verifyPrescriptionToken(params.token)
   const date = rx?.issuedAt ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric' }).format(rx.issuedAt) : null

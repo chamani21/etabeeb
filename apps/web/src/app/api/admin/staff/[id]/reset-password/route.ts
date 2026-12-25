@@ -9,7 +9,8 @@ import { getAppUrl } from '@/lib/etabib/config'
 // The link is returned ONCE to the admin for hand-over and is never logged.
 // The token travels in the URL fragment (#token=…), which browsers do not send
 // to the server, so it cannot appear in access logs.
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const admin = await requireAdmin()
     if (!caseIdSchema.safeParse(params.id).success) throw new EtabibError('invalid_id', 'Invalid user id', 400)
