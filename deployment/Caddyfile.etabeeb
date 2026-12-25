@@ -1,0 +1,54 @@
+# eTabeeb site blocks for the kozhak-proxy Caddy (/opt/kozhak/website/deployment/Caddyfile).
+# Replace the existing etabeeb.online / www / app blocks with these, then:
+#   docker exec kozhak-proxy caddy validate --config /etc/caddy/Caddyfile
+#   docker exec kozhak-proxy caddy reload   --config /etc/caddy/Caddyfile
+#
+# Upstreams are container names on the kozhak_internal network.
+# STEP A (now): the public image is built with BASE_PATH=/etabeeb  -> use the "A" block.
+# STEP B (later): deploy the "-root" image (BASE_PATH='') and switch to the "B" block;
+#                 old /etabeeb links then 301 to the root.
+
+(etabeeb_security) {
+	header {
+		defer
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+		-X-Powered-By
+	}
+	encode zstd gzip
+}
+
+www.etabeeb.online {
+	import etabeeb_security
+	redir https://etabeeb.online{uri} 301
+}
+
+# ── A: site still built for /etabeeb ──────────────────────────────────────────
+etabeeb.online {
+	import etabeeb_security
+	@root path /
+	redir @root /etabeeb 302
+	# The old portal paths no longer exist on the public site; send staff to the app.
+	@portal path /login /login/* /register /register/* /etabeeb/login* /etabeeb/register* /etabeeb/admin* /etabeeb/doctor* /etabeeb/patient*
+	redir @portal https://app.etabeeb.online/login 302
+	reverse_proxy kozhak-etabeeb-next:3000
+}
+
+# ── B: site built for the root (replace block A with this one) ───────────────
+# etabeeb.online {
+# 	import etabeeb_security
+# 	redir /etabeeb /{?query} 301
+# 	@old path_regexp old ^/etabeeb(/.*)$
+# 	redir @old {re.old.1}{?query} 301
+# 	@portal path /login /login/* /register /register/* /admin* /doctor* /patient*
+# 	redir @portal https://app.etabeeb.online/login 302
+# 	reverse_proxy kozhak-etabeeb-next:3000
+# }
+
+app.etabeeb.online {
+	import etabeeb_security
+	# The app sets its own CSP / frame headers; Caddy only adds the transport ones above.
+	reverse_proxy etabeeb-v1-prod-web:3000
+}
