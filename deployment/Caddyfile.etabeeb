@@ -10,6 +10,7 @@
 
 (etabeeb_security) {
 	header {
+		defer
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
@@ -38,11 +39,9 @@ etabeeb.online {
 # ── B: site built for the root (replace block A with this one) ───────────────
 # etabeeb.online {
 # 	import etabeeb_security
-# 	@old path /etabeeb /etabeeb/*
-# 	handle @old {
-# 		uri strip_prefix /etabeeb
-# 		redir * {uri} 301
-# 	}
+# 	redir /etabeeb /{?query} 301
+# 	@old path_regexp old ^/etabeeb(/.*)$
+# 	redir @old {re.old.1}{?query} 301
 # 	@portal path /login /login/* /register /register/* /admin* /doctor* /patient*
 # 	redir @portal https://app.etabeeb.online/login 302
 # 	reverse_proxy kozhak-etabeeb-next:3000
