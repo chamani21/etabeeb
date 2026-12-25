@@ -24,6 +24,7 @@ const nextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: { globalNotFound: true },
 
   async headers() {
     const securityHeaders = [

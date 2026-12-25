@@ -6,6 +6,7 @@ import {
   ArrowRight,
   BadgeCheck,
   Brain,
+  ClipboardCheck,
   ClipboardList,
   Droplets,
   HeartPulse,
@@ -179,6 +180,19 @@ export function PublicLandingPage({ c }: { c: SiteContent }) {
           <ConsultationJourney j={c.journey} brand={c.brand.name} tagline={c.brand.tagline} digits={c.digits} />
         </section>
 
+        <section className={styles.section} id="prepare" aria-labelledby="prepare-title">
+          <div className={styles.sectionHeading}>
+            <span className={styles.eyebrow}>{c.prepare.eyebrow}</span>
+            <h2 id="prepare-title">{c.prepare.title}</h2>
+            <p>{c.prepare.intro}</p>
+          </div>
+          <ol className={styles.prepareList}>
+            {c.prepare.items.map((item) => (
+              <li key={item}><ClipboardCheck aria-hidden="true" size={20} /><span>{item}</span></li>
+            ))}
+          </ol>
+        </section>
+
         <section className={`${styles.section} ${styles.doctorSection}`} id="doctor" aria-labelledby="doctor-title">
           <div className={styles.sectionHeading}>
             <span className={styles.eyebrow}>{c.doctor.eyebrow}</span>
@@ -209,10 +223,15 @@ export function PublicLandingPage({ c }: { c: SiteContent }) {
                   return <li key={label}><Icon aria-hidden="true" size={17} />{label}</li>
                 })}
               </ul>
-              <WhatsAppLink href={wa} className={styles.primaryButton}>
-                <MessageCircle aria-hidden="true" size={19} />
-                {c.wa.doctorCta}
-              </WhatsAppLink>
+              <div className={styles.doctorActions}>
+                <WhatsAppLink href={wa} className={styles.primaryButton}>
+                  <MessageCircle aria-hidden="true" size={19} />
+                  {c.wa.doctorCta}
+                </WhatsAppLink>
+                <a className={styles.secondaryButton} href={`${BASE_PATH}${localePath(c.locale, 'doctor')}`}>
+                  {c.profile.navLabel}
+                </a>
+              </div>
             </div>
           </div>
         </section>
@@ -306,6 +325,7 @@ export function PublicLandingPage({ c }: { c: SiteContent }) {
             <a href="#how-it-works">{c.nav.how}</a>
             <a href="#doctor">{c.nav.doctor}</a>
             <a href="#faq">{c.nav.faq}</a>
+            <a href={`${BASE_PATH}${localePath(c.locale, 'doctor')}`}>{c.profile.navLabel}</a>
             <a href={`${BASE_PATH}${localePath(c.locale, 'privacy')}`}>{c.footer.privacy}</a>
             <a href={APP_LOGIN_URL} rel="nofollow">
               <LogIn aria-hidden="true" size={15} /> {c.footer.staff}

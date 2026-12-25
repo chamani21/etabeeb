@@ -8,19 +8,22 @@ import {
   localePath,
   locales,
   type Locale,
+  type Page,
 } from '../content/site'
 
-export function absoluteUrl(locale: Locale, page: '' | 'privacy' = ''): string {
+export function absoluteUrl(locale: Locale, page: Page = ''): string {
   const path = localePath(locale, page)
   // The bare base path ('/etabeeb') is served without a trailing slash; '/etabeeb/' redirects.
   if (path === '/') return BASE_PATH ? SITE_URL : `${SITE_ORIGIN}/`
   return `${SITE_URL}${path}`
 }
 
-export function pageMetadata(locale: Locale, page: '' | 'privacy' = ''): Metadata {
+export function pageMetadata(locale: Locale, page: Page = ''): Metadata {
   const c = content[locale]
-  const title = page === 'privacy' ? `${c.privacy.title} | ${c.brand.name}` : c.meta.title
-  const description = page === 'privacy' ? c.privacy.description : c.meta.description
+  const title =
+    page === 'privacy' ? `${c.privacy.title} | ${c.brand.name}` : page === 'doctor' ? `${c.profile.title} | ${c.brand.name}` : c.meta.title
+  const description =
+    page === 'privacy' ? c.privacy.description : page === 'doctor' ? c.profile.description : c.meta.description
   const languages: Record<string, string> = Object.fromEntries(locales.map((l) => [l, absoluteUrl(l, page)]))
   languages['x-default'] = absoluteUrl('ps', page)
   const image = `${SITE_URL}/og.jpg`
@@ -48,7 +51,10 @@ export function pageMetadata(locale: Locale, page: '' | 'privacy' = ''): Metadat
       ],
       apple: `${BASE_PATH}/apple-touch-icon.png`,
     },
-    robots: { index: true, follow: true },
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+      ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
+      : {}),
     formatDetection: { telephone: false },
   }
 }
@@ -85,8 +91,10 @@ export function jsonLd(locale: Locale): string {
       '@type': 'Physician',
       '@id': `${SITE_URL}/#dr-jalaluddin`,
       name: 'Dr. Jalaluddin',
+      url: absoluteUrl(locale, 'doctor'),
       image: `${SITE_URL}/landing/doctor.webp`,
       medicalSpecialty: 'InternalMedicine',
+      hasCredential: ['MBBS', 'MD Internal Medicine'],
       worksFor: { '@id': clinicId },
       knowsLanguage: ['ps', 'fa', 'ur', 'en'],
     },
@@ -102,5 +110,40 @@ export function jsonLd(locale: Locale): string {
     },
   ]
   // Escape "<" so the JSON can never close the script element.
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')
+}
+
+/** Structured data for the doctor profile page: the physician plus a breadcrumb trail. */
+export function doctorJsonLd(locale: Locale): string {
+  const c = content[locale]
+  const graph = [
+    {
+      '@type': 'Physician',
+      '@id': `${SITE_URL}/#dr-jalaluddin`,
+      name: 'Dr. Jalaluddin',
+      alternateName: c.doctor.name,
+      description: c.profile.description,
+      url: absoluteUrl(locale, 'doctor'),
+      image: `${SITE_URL}/landing/doctor.webp`,
+      medicalSpecialty: 'InternalMedicine',
+      hasCredential: ['MBBS', 'MD Internal Medicine'],
+      knowsLanguage: ['ps', 'fa', 'ur', 'en'],
+      worksFor: { '@id': `${SITE_URL}/#clinic` },
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: 'College Road, opposite Degree College',
+        addressLocality: 'Chaman',
+        addressRegion: 'Balochistan',
+        addressCountry: 'PK',
+      },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: c.brand.name, item: absoluteUrl(locale) },
+        { '@type': 'ListItem', position: 2, name: c.profile.navLabel, item: absoluteUrl(locale, 'doctor') },
+      ],
+    },
+  ]
   return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')
 }

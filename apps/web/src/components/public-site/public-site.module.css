@@ -2022,3 +2022,109 @@
   color: var(--muted);
   font-size: 14px;
 }
+
+/* ── "Before you message" checklist ────────────────────── */
+.prepareList {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 860px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.prepareList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.prepareList svg {
+  flex: none;
+  margin-top: 6px;
+  color: var(--teal);
+}
+
+.doctorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ── Doctor profile page ───────────────────────────────── */
+.breadcrumb {
+  margin: 0 4px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.breadcrumb a {
+  color: var(--teal) !important;
+}
+
+.profileHead {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+}
+
+.profilePhoto {
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  object-fit: cover;
+}
+
+.profileHead h1 {
+  margin-top: 0;
+}
+
+.privacyCard h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.privacyCard h2 svg {
+  color: var(--teal);
+}
+
+.profileList {
+  list-style: none;
+  padding: 0 !important;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 6px 16px;
+}
+
+.profileList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.profileWarn {
+  margin-top: 22px;
+  padding: 4px 18px 10px;
+  border-radius: 16px;
+  background: var(--warn);
+}
+
+@media (max-width: 640px) {
+  .profileHead {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .profilePhoto {
+    max-width: 220px;
+  }
+}

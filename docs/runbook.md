@@ -15,6 +15,12 @@ Nothing in this file contains a secret. Never paste secret values into chat, tic
 > Change visibility; they hold no secrets) or run `docker login ghcr.io` on the VPS with a token that has only
 > `read:packages`.
 
+## 0. Quickest path: the deploy script
+
+`scripts/deploy.sh` builds the images on the VPS straight from the public repo (no registry login) and runs
+each step with checks: `site`, `caddy`, `app-staging`, `app-prod` (takes a database dump first). See the
+header of the script for the exact commands. A VPS snapshot was taken on 25 Dec 2026 before any change.
+
 ## 1. Deploy the public site
 
 ```bash
@@ -36,7 +42,11 @@ The new site needs **no** env file, database or upload volume. The old container
 1. Deploy `ghcr.io/chamani21/etabeeb/site:<sha8>-root`.
 2. In the Caddyfile swap block **A** for block **B** (`deployment/Caddyfile.etabeeb`), validate, reload.
 3. Check: `/` → 200, `/etabeeb` → 301 to `/`, `/fa` → 200, `/sitemap.xml` lists root URLs.
-4. Google Search Console: add `https://etabeeb.online/`, submit `/sitemap.xml`.
+4. Google Search Console: add `https://etabeeb.online/` as a property. For the HTML-tag method, rebuild the site
+   with `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=<code>` (or use the DNS method in the domain panel), then submit
+   `https://etabeeb.online/sitemap.xml` and request indexing of `/`, `/en`, `/fa`, `/ur` and `/doctor`.
+5. Google Business Profile: create/claim "Kozhak Specialist Clinic" in Chaman with the same name, address and
+   WhatsApp number as the site, website `https://etabeeb.online/`. This is the biggest local-search signal.
 
 ## 3. Deploy the portal update (staging first, then production)
 

@@ -1,7 +1,7 @@
-import { BASE_PATH, content, localePath, locales, type Locale } from '../../content/site'
+import { BASE_PATH, content, localePath, locales, type Locale, type Page } from '../../content/site'
 import styles from './public-site.module.css'
 
-export function LanguageSwitcher({ current, label, page = '' }: { current: Locale; label: string; page?: '' | 'privacy' }) {
+export function LanguageSwitcher({ current, label, page = '' }: { current: Locale; label: string; page?: Page }) {
   return (
     <nav className={styles.langSwitch} aria-label={label}>
       {locales.map((l) => (

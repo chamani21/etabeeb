@@ -16,7 +16,9 @@ export const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_ORIGIN ?? 'https://etab
 export const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/+$/, '')
 export const SITE_URL = `${SITE_ORIGIN}${BASE_PATH}`
 
-export function localePath(locale: Locale, page: '' | 'privacy' = ''): string {
+export type Page = '' | 'privacy' | 'doctor'
+
+export function localePath(locale: Locale, page: Page = ''): string {
   const parts = [locale === defaultLocale ? '' : locale, page].filter(Boolean)
   return parts.length ? `/${parts.join('/')}` : '/'
 }
@@ -68,6 +70,13 @@ export interface SiteContent {
   last: { title: string; body: string }
   footer: { tagline: string; contactTitle: string; address: string; phoneLabel: string; links: string; privacy: string; staff: string; copyright: string }
   privacy: { title: string; description: string; updated: string; back: string; sections: { h: string; p: string[] }[] }
+  prepare: { eyebrow: string; title: string; intro: string; items: string[] }
+  profile: {
+    navLabel: string; title: string; description: string; lead: string
+    languagesTitle: string; languages: string
+    helpsTitle: string; inPersonTitle: string; inPerson: string[]
+    clinicTitle: string; cta: string
+  }
 }
 
 const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹']
@@ -87,7 +96,7 @@ const ps: SiteContent = {
   brand: { name: 'ای طبیب', tagline: 'د کوژک کلینک خدمت · چمن', logoAlt: 'د ای طبیب رسمي لوگو', homeLabel: 'ای طبیب، سرپاڼه' },
   nav: { how: 'څنګه کار کوي؟', doctor: 'ستاسو ډاکټر', purpose: 'زموږ موخه', faq: 'عامې پوښتنې', main: 'اصلي برخې', sections: 'د پاڼې برخې', open: 'مینو پرانیزئ', close: 'مینو وتړئ', languages: 'ژبه' },
   wa: {
-    prefill: 'سلام، زه د ای طبیب له لارې طبي مشوره غواړم. د ناروغ نوم: ',
+    prefill: 'سلام، زه د ای طبیب له لارې طبي مشوره غواړم.\nد ناروغ نوم: \nعمر: \nاصلي ستونزه: \nله کومه ځایه: ',
     headerCta: 'په واټس‌اپ اړیکه',
     headerLabel: 'په واټس‌اپ اړیکه نیول',
     heroCta: 'مشوره پیل کړئ',
@@ -187,6 +196,25 @@ const ps: SiteContent = {
     staff: 'د کارکوونکو ننوتل',
     copyright: '© ای طبیب · د کوژک اسپیشلسټ کلینک، چمن',
   },
+  prepare: {
+    eyebrow: 'تر پیغام مخکې',
+    title: 'دا معلومات چمتو کړئ',
+    intro: 'که دا معلومات له مخکې چمتو وي، مشوره ژر او ښه ترسره کېږي.',
+    items: ['د ناروغ نوم، عمر او چېرته اوسېږي', 'اصلي ستونزه او له کله راهیسې ده', 'هغه درمل چې اوس یې خوري', 'پخواني راپورونه، ازموینې او نسخې (روښانه عکسونه)'],
+  },
+  profile: {
+    navLabel: 'د ډاکټر پېژندنه',
+    title: 'ډاکټر جلال الدین — د داخله طب ډاکټر، چمن',
+    description: 'ډاکټر جلال الدین (ایم بي بي اېس، ایم ډي داخله طب) د کوژک اسپیشلسټ کلینک، چمن ډاکټر دی او د ای طبیب له لارې په پښتو، دري، اردو او انګلیسي انلاین طبي مشوره ورکوي.',
+    lead: 'ډاکټر جلال الدین د کوژک اسپیشلسټ کلینک، چمن ډاکټر دی. د ای طبیب له لارې له هغو ناروغانو سره مرسته کوي چې کلینک ته راتګ ورته ستونزمن وي.',
+    languagesTitle: 'ژبې',
+    languages: 'پښتو، دري، اردو، انګلیسي',
+    helpsTitle: 'په دې ستونزو کې مشوره',
+    inPersonTitle: 'کله باید مستقیم روغتون ته ولاړ شئ',
+    inPerson: ['د سینې سخت درد یا فشار', 'ناڅاپه د تنفس سخته ستونزه', 'بې هوښي، د بدن د یوې خوا کمزوري یا د خبرو ستونزه', 'ډېره وینه بهېدنه یا سخت ټپ', 'په کوچني ماشوم کې لوړه تبه او سستي'],
+    clinicTitle: 'کلینک',
+    cta: 'له ډاکټر سره مشوره پیل کړئ',
+  },
   privacy: {
     title: 'د محرمیت خبرتیا',
     description: 'ای طبیب ستاسو کوم معلومات راټولوي، ولې یې راټولوي او څنګه یې ساتي.',
@@ -216,7 +244,7 @@ const fa: SiteContent = {
   brand: { name: 'ای طبیب', tagline: 'خدمت کلینیک کوژک · چمن', logoAlt: 'لوگوی رسمی ای طبیب', homeLabel: 'ای طبیب، صفحهٔ اصلی' },
   nav: { how: 'چگونه کار می‌کند؟', doctor: 'داکتر شما', purpose: 'هدف ما', faq: 'سوالات متداول', main: 'بخش‌های اصلی', sections: 'بخش‌های صفحه', open: 'باز کردن مینو', close: 'بستن مینو', languages: 'زبان' },
   wa: {
-    prefill: 'سلام، از طریق ای طبیب مشورهٔ طبی می‌خواهم. نام مریض: ',
+    prefill: 'سلام، از طریق ای طبیب مشورهٔ طبی می‌خواهم.\nنام مریض: \nسن: \nمشکل اصلی: \nاز کجا: ',
     headerCta: 'تماس در واتس‌اپ',
     headerLabel: 'تماس از طریق واتس‌اپ',
     heroCta: 'مشوره را شروع کنید',
@@ -316,6 +344,25 @@ const fa: SiteContent = {
     staff: 'ورود کارمندان',
     copyright: '© ای طبیب · کلینیک تخصصی کوژک، چمن',
   },
+  prepare: {
+    eyebrow: 'پیش از پیام',
+    title: 'این معلومات را آماده کنید',
+    intro: 'اگر این معلومات از قبل آماده باشد، مشوره سریع‌تر و بهتر انجام می‌شود.',
+    items: ['نام، سن و محل زندگی مریض', 'مشکل اصلی و از چه زمانی شروع شده', 'دواهایی که فعلاً استفاده می‌کند', 'راپورها، معاینات و نسخه‌های قبلی (عکس‌های واضح)'],
+  },
+  profile: {
+    navLabel: 'معرفی داکتر',
+    title: 'داکتر جلال‌الدین — داکتر طب داخله، چمن',
+    description: 'داکتر جلال‌الدین (ام بی بی اس، ام دی طب داخله) داکتر کلینیک تخصصی کوژک، چمن است و از طریق ای طبیب به زبان‌های پشتو، دری، اردو و انگلیسی مشورهٔ طبی آنلاین می‌دهد.',
+    lead: 'داکتر جلال‌الدین داکتر کلینیک تخصصی کوژک، چمن است. او از طریق ای طبیب به مریضانی کمک می‌کند که آمدن به کلینیک برایشان دشوار است.',
+    languagesTitle: 'زبان‌ها',
+    languages: 'پشتو، دری، اردو، انگلیسی',
+    helpsTitle: 'مشوره در این مشکلات',
+    inPersonTitle: 'چه وقت باید مستقیم به شفاخانه بروید',
+    inPerson: ['درد یا فشار شدید قفسهٔ سینه', 'مشکل شدید و ناگهانی تنفس', 'بی‌هوشی، ضعف یک طرف بدن یا مشکل در گفتار', 'خونریزی زیاد یا زخم شدید', 'تب بلند همراه با سستی در طفل خردسال'],
+    clinicTitle: 'کلینیک',
+    cta: 'مشوره با داکتر را شروع کنید',
+  },
   privacy: {
     title: 'اطلاعیهٔ حریم خصوصی',
     description: 'ای طبیب چه معلوماتی از شما جمع می‌کند، چرا، و چگونه آن را نگه می‌دارد.',
@@ -345,7 +392,7 @@ const ur: SiteContent = {
   brand: { name: 'ای طبیب', tagline: 'کوژک کلینک کی سروس · چمن', logoAlt: 'ای طبیب کا سرکاری لوگو', homeLabel: 'ای طبیب، مرکزی صفحہ' },
   nav: { how: 'یہ کیسے کام کرتا ہے؟', doctor: 'آپ کے ڈاکٹر', purpose: 'ہمارا مقصد', faq: 'عام سوالات', main: 'مرکزی حصے', sections: 'صفحے کے حصے', open: 'مینو کھولیں', close: 'مینو بند کریں', languages: 'زبان' },
   wa: {
-    prefill: 'السلام علیکم، میں ای طبیب کے ذریعے طبی مشورہ چاہتا/چاہتی ہوں۔ مریض کا نام: ',
+    prefill: 'السلام علیکم، میں ای طبیب کے ذریعے طبی مشورہ چاہتا/چاہتی ہوں۔\nمریض کا نام: \nعمر: \nاصل مسئلہ: \nکہاں سے: ',
     headerCta: 'واٹس ایپ پر رابطہ',
     headerLabel: 'واٹس ایپ کے ذریعے رابطہ',
     heroCta: 'مشورہ شروع کریں',
@@ -445,6 +492,25 @@ const ur: SiteContent = {
     staff: 'عملے کا لاگ اِن',
     copyright: '© ای طبیب · کوژک اسپیشلسٹ کلینک، چمن',
   },
+  prepare: {
+    eyebrow: 'پیغام سے پہلے',
+    title: 'یہ معلومات تیار رکھیں',
+    intro: 'اگر یہ معلومات پہلے سے تیار ہوں تو مشورہ جلد اور بہتر ہوتا ہے۔',
+    items: ['مریض کا نام، عمر اور رہائش کی جگہ', 'اصل مسئلہ اور کب سے ہے', 'وہ دوائیں جو آج کل استعمال ہو رہی ہیں', 'پرانی رپورٹیں، ٹیسٹ اور نسخے (واضح تصاویر)'],
+  },
+  profile: {
+    navLabel: 'ڈاکٹر کا تعارف',
+    title: 'ڈاکٹر جلال الدین — انٹرنل میڈیسن، چمن',
+    description: 'ڈاکٹر جلال الدین (ایم بی بی ایس، ایم ڈی انٹرنل میڈیسن) کوژک اسپیشلسٹ کلینک، چمن کے ڈاکٹر ہیں اور ای طبیب کے ذریعے پشتو، دری، اردو اور انگریزی میں آن لائن طبی مشورہ دیتے ہیں۔',
+    lead: 'ڈاکٹر جلال الدین کوژک اسپیشلسٹ کلینک، چمن کے ڈاکٹر ہیں۔ ای طبیب کے ذریعے وہ ان مریضوں کی مدد کرتے ہیں جن کے لیے کلینک آنا مشکل ہو۔',
+    languagesTitle: 'زبانیں',
+    languages: 'پشتو، دری، اردو، انگریزی',
+    helpsTitle: 'ان مسائل میں مشورہ',
+    inPersonTitle: 'کب فوراً ہسپتال جانا چاہیے',
+    inPerson: ['سینے میں شدید درد یا دباؤ', 'اچانک سانس لینے میں شدید دشواری', 'بے ہوشی، جسم کے ایک طرف کمزوری یا بولنے میں مشکل', 'زیادہ خون بہنا یا شدید چوٹ', 'چھوٹے بچے میں تیز بخار کے ساتھ سستی'],
+    clinicTitle: 'کلینک',
+    cta: 'ڈاکٹر سے مشورہ شروع کریں',
+  },
   privacy: {
     title: 'رازداری کا نوٹس',
     description: 'ای طبیب آپ کی کون سی معلومات جمع کرتا ہے، کیوں، اور انہیں کیسے محفوظ رکھتا ہے۔',
@@ -474,7 +540,7 @@ const en: SiteContent = {
   brand: { name: 'eTabeeb', tagline: 'A Kozhak Clinic service · Chaman', logoAlt: 'eTabeeb official logo', homeLabel: 'eTabeeb, home' },
   nav: { how: 'How it works', doctor: 'Your doctor', purpose: 'Our purpose', faq: 'FAQ', main: 'Main sections', sections: 'Page sections', open: 'Open menu', close: 'Close menu', languages: 'Language' },
   wa: {
-    prefill: "Hello, I'd like a medical consultation through eTabeeb. Patient name: ",
+    prefill: "Hello, I'd like a medical consultation through eTabeeb.\nPatient name: \nAge: \nMain problem: \nCity / village: ",
     headerCta: 'WhatsApp us',
     headerLabel: 'Contact us on WhatsApp',
     heroCta: 'Start a consultation',
@@ -573,6 +639,25 @@ const en: SiteContent = {
     privacy: 'Privacy',
     staff: 'Staff sign-in',
     copyright: '© eTabeeb · Kozhak Specialist Clinic, Chaman',
+  },
+  prepare: {
+    eyebrow: 'Before you message',
+    title: 'Have this information ready',
+    intro: 'With these details ready, your consultation is quicker and better.',
+    items: ['Patient’s name, age and where they live', 'The main problem and since when', 'Medicines currently being taken', 'Old reports, test results and prescriptions (clear photos)'],
+  },
+  profile: {
+    navLabel: 'About the doctor',
+    title: 'Dr. Jalaluddin — Internal Medicine, Chaman',
+    description: 'Dr. Jalaluddin (MBBS, MD Internal Medicine) is the physician at Kozhak Specialist Clinic, Chaman, offering online consultations through eTabeeb in Pashto, Dari, Urdu and English.',
+    lead: 'Dr. Jalaluddin is the physician at Kozhak Specialist Clinic, Chaman. Through eTabeeb he helps patients for whom travelling to the clinic is difficult.',
+    languagesTitle: 'Languages',
+    languages: 'Pashto, Dari, Urdu, English',
+    helpsTitle: 'Consultations for',
+    inPersonTitle: 'When to go to a hospital directly',
+    inPerson: ['Severe chest pain or pressure', 'Sudden, severe difficulty breathing', 'Fainting, weakness of one side of the body, or trouble speaking', 'Heavy bleeding or a serious injury', 'High fever with drowsiness in a young child'],
+    clinicTitle: 'Clinic',
+    cta: 'Start a consultation with the doctor',
   },
   privacy: {
     title: 'Privacy notice',
