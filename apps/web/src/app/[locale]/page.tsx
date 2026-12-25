@@ -1,19 +1,20 @@
 import type { Metadata } from 'next'
-import { unstable_setRequestLocale } from 'next-intl/server'
-import { PublicLandingPage } from '../../components/public-site/PublicLandingPage'
+import { nonDefaultLocales, type Locale } from '../../content/site'
+import { LandingRoute } from '../../lib/LandingRoute'
+import { pageMetadata } from '../../lib/seo'
 
-interface HomePageProps {
-  params: Promise<{ locale: string }>
+export const dynamicParams = false
+
+export function generateStaticParams() {
+  return nonDefaultLocales.map((locale) => ({ locale }))
 }
 
-export const metadata: Metadata = {
-  title: 'ای طبیب | له خپل ځایه په پښتو طبي مشوره',
-  description:
-    'ای طبیب د کوژک اسپیشلسټ کلینک، چمن یو خدمت دی. له ډاکټر جلال الدین سره په پښتو د انلاین طبي مشورې لپاره په واټس‌اپ اړیکه ونیسئ.',
-}
-
-export default async function HomePage({ params }: HomePageProps) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params
-  unstable_setRequestLocale(locale)
-  return <PublicLandingPage />
+  return pageMetadata(locale as Locale)
+}
+
+export default async function LocaleHome({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params
+  return <LandingRoute locale={locale as Locale} />
 }

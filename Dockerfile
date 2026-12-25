@@ -1,65 +1,40 @@
-# syntax=docker/dockerfile:1.7-labs
-FROM node:20-alpine AS base
-RUN apk add --no-cache libc6-compat
-
-# ── Stage 1: Install dependencies ─────────────────────────────────────────────
-FROM base AS deps
+# eTabeeb public website (static landing pages; no database, no secrets).
+# Build:  docker build --build-arg BASE_PATH=/etabeeb -t etabeeb-web:<tag> .
+#         (BASE_PATH='' once Caddy serves the site at the domain root)
+FROM node:22-alpine AS deps
 WORKDIR /app
-
-# Copy lockfiles for reproducible installs
 COPY package.json package-lock.json ./
 COPY apps/web/package.json ./apps/web/
-COPY packages/db/package.json ./packages/db/
+RUN npm ci --ignore-scripts=false --no-audit --no-fund
 
-RUN npm ci --legacy-peer-deps --prefer-offline
-
-# ── Stage 2: Build ────────────────────────────────────────────────────────────
-FROM base AS builder
+FROM node:22-alpine AS builder
 WORKDIR /app
-
+ARG BASE_PATH=/etabeeb
+ARG SITE_ORIGIN=https://etabeeb.online
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    NODE_ENV=production \
+    NEXT_PUBLIC_BASE_PATH=${BASE_PATH} \
+    NEXT_PUBLIC_SITE_ORIGIN=${SITE_ORIGIN}
 COPY --from=deps /app/node_modules ./node_modules
-COPY . .
-
-# Build-time env (not secrets – secrets go in .env on the host)
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV NODE_ENV=production
-# Set base path for /etabeeb/ sub-path deployment
-ENV NEXT_PUBLIC_BASE_PATH=/etabeeb
-
+COPY --from=deps /app/apps/web/node_modules ./apps/web/node_modules
+COPY package.json package-lock.json tsconfig.base.json ./
+COPY apps/web ./apps/web
 RUN npm run build --workspace=apps/web
 
-# Enable standalone output (must be set in next.config.mjs)
-# The standalone folder contains a self-contained server with minimal deps.
-
-# ── Stage 3: Production runtime ───────────────────────────────────────────────
-FROM base AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
-
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
-ENV PORT=3000
-ENV HOSTNAME="0.0.0.0"
-
-# Non-root user for security
-RUN addgroup --system --gid 1001 nodejs \
- && adduser  --system --uid 1001 nextjs
-
-# Copy built standalone output
+ARG BASE_PATH=/etabeeb
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0 \
+    HEALTH_PATH=${BASE_PATH}/api/health
+RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs
 COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static      ./apps/web/.next/static
-COPY --from=builder --chown=nextjs:nodejs /app/apps/web/public             ./apps/web/public
-# Copy DB migrations so the container can run them at startup
-COPY --from=builder --chown=nextjs:nodejs /app/packages/db/migrations      ./db/migrations
-
-# Persistent upload directory (mounted as a volume in production)
-RUN mkdir -p /app/private-uploads \
- && chown nextjs:nodejs /app/private-uploads
-
+COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/apps/web/public ./apps/web/public
 USER nextjs
-
 EXPOSE 3000
-
-HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:3000/etabeeb/api/health || exit 1
-
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO- "http://127.0.0.1:3000${HEALTH_PATH}" >/dev/null || exit 1
 CMD ["node", "apps/web/server.js"]

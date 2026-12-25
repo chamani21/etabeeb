@@ -1,49 +1,27 @@
-import { NextIntlClientProvider } from 'next-intl'
-import { getMessages, getTranslations, unstable_setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
-import { locales, rtlLocales, type Locale } from '../../i18n'
-import type { Metadata } from 'next'
+import '../globals.css'
+import { content, nonDefaultLocales, type Locale } from '../../content/site'
+import { notoNaskhArabic } from '../../lib/fonts'
 
-interface LocaleLayoutProps {
-  children: React.ReactNode
-  params: Promise<{ locale: string }>
-}
+export const dynamicParams = false
 
 export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }))
-}
-
-export async function generateMetadata({
-  params,
-}: LocaleLayoutProps): Promise<Metadata> {
-  const { locale } = await params
-  const t = await getTranslations({ locale, namespace: 'meta' })
-  return {
-    title: t('title'),
-    description: t('description'),
-    alternates: {
-      languages: Object.fromEntries(
-        locales.map((l) => [l, `/${l === 'ps' ? '' : l}`]),
-      ),
-    },
-  }
+  return nonDefaultLocales.map((locale) => ({ locale }))
 }
 
 export default async function LocaleLayout({
   children,
   params,
-}: LocaleLayoutProps) {
+}: {
+  children: React.ReactNode
+  params: Promise<{ locale: string }>
+}) {
   const { locale } = await params
-  if (!locales.includes(locale as Locale)) notFound()
-
-  // Enable static rendering
-  unstable_setRequestLocale(locale)
-
-  const messages = await getMessages()
-
+  if (!(nonDefaultLocales as readonly string[]).includes(locale)) notFound()
+  const c = content[locale as Locale]
   return (
-    <NextIntlClientProvider messages={messages}>
-      {children}
-    </NextIntlClientProvider>
+    <html lang={c.locale} dir={c.dir} className={notoNaskhArabic.variable}>
+      <body className="bg-surface text-on-surface font-sans antialiased">{children}</body>
+    </html>
   )
 }

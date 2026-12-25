@@ -1,0 +1,73 @@
+name: public-site-ci
+
+on:
+  push:
+    branches: [claude/etabeeb-public-site, codex/stitch-public-landing]
+  pull_request:
+    paths: ['apps/web/**', 'package*.json', 'Dockerfile', '.github/workflows/site-ci.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - run: npm run typecheck
+      - name: Build (served under /etabeeb)
+        run: npm run build
+        env: { NEXT_PUBLIC_BASE_PATH: /etabeeb }
+      - name: Build (served at the domain root)
+        run: npm run build
+        env: { NEXT_PUBLIC_BASE_PATH: '' }
+
+  image:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - base_path: /etabeeb
+            suffix: ''
+          - base_path: ''
+            suffix: '-root'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          build-args: BASE_PATH=${{ matrix.base_path }}
+          tags: etabeeb-site:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test
+        run: |
+          docker run -d --name site -p 3000:3000 --read-only --tmpfs /tmp --tmpfs /app/apps/web/.next/cache etabeeb-site:test
+          for i in $(seq 1 30); do curl -fs "http://127.0.0.1:3000${{ matrix.base_path }}/api/health" && break; sleep 1; done
+          curl -fsS -o /dev/null "http://127.0.0.1:3000${{ matrix.base_path }}"
+          curl -fsS -o /dev/null "http://127.0.0.1:3000${{ matrix.base_path }}/fa"
+          curl -fsS -o /dev/null "http://127.0.0.1:3000${{ matrix.base_path }}/sitemap.xml"
+          curl -fsSI "http://127.0.0.1:3000${{ matrix.base_path }}" | grep -i strict-transport-security
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000${{ matrix.base_path }}/login")" = 404
+          docker logs site
+      - name: Push to GHCR
+        if: github.event_name == 'push'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          TAG="ghcr.io/chamani21/etabeeb/site:${GITHUB_SHA::8}${{ matrix.suffix }}"
+          docker tag etabeeb-site:test "$TAG"
+          docker push "$TAG"

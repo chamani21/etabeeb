@@ -65,3 +65,4 @@ private-uploads/
 *.key
 *.crt
 *.p12
+*.tsbuildinfo

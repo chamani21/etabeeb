@@ -1,39 +1,24 @@
-# Public eTabeeb website container on the existing Kozhak internal network.
-# Secrets remain in the VPS-only runtime.env file.
+# Public eTabeeb website on the existing Kozhak internal network.
+# The landing site needs NO secrets, NO database and NO upload volume.
 services:
   kozhak-etabeeb-next:
-    image: etabeeb-web:${IMAGE_TAG:?set IMAGE_TAG to the verified website image tag}
+    image: ${IMAGE:-ghcr.io/chamani21/etabeeb/site}:${IMAGE_TAG:?set IMAGE_TAG to the verified website image tag}
     container_name: kozhak-etabeeb-next
     restart: unless-stopped
-    expose:
-      - "3000"
-    sysctls:
-      net.ipv6.conf.all.disable_ipv6: 1
-    env_file:
-      - /opt/kozhak/etabeeb/shared/runtime.env
-    environment:
-      NEXT_PUBLIC_APP_URL: https://etabeeb.online/etabeeb
-    volumes:
-      - etabeeb_uploads:/app/private-uploads
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/etabeeb/api/health || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    networks:
-      - kozhak_internal
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/apps/web/.next/cache
     security_opt:
       - no-new-privileges:true
-
-volumes:
-  etabeeb_uploads:
-    name: etabeeb_uploads
+    cap_drop: [ALL]
+    expose:
+      - "3000"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    networks:
+      - kozhak_internal
 
 networks:
   kozhak_internal:

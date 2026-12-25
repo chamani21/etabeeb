@@ -3,11 +3,13 @@ import {
   Activity,
   ArrowDown,
   ArrowLeft,
+  ArrowRight,
   BadgeCheck,
   Brain,
   ClipboardList,
   Droplets,
   HeartPulse,
+  LogIn,
   MapPin,
   MessageCircle,
   ShieldAlert,
@@ -18,171 +20,139 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { PublicNavigation } from './PublicNavigation'
 import { ConsultationJourney } from './ConsultationJourney'
+import { LanguageSwitcher } from './LanguageSwitcher'
 import styles from './public-site.module.css'
+import {
+  APP_LOGIN_URL,
+  BASE_PATH,
+  WHATSAPP_DISPLAY,
+  localePath,
+  whatsappUrl,
+  type SiteContent,
+} from '../../content/site'
 
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
-const WHATSAPP_URL = 'https://wa.me/923100006526'
-
-const consultationTopics: { label: string; Icon: LucideIcon }[] = [
-  { label: 'شکر او لوړ فشار', Icon: HeartPulse },
-  { label: 'د مزمنو ناروغیو تعقیب', Icon: Activity },
-  { label: 'د معدې او ځیګر ستونزې', Icon: Droplets },
-  { label: 'تنفسي ستونزې', Icon: Wind },
-  { label: 'اندېښنه او خپګان', Icon: Brain },
-  { label: 'دوهم طبي نظر', Icon: ClipboardList },
-]
-
-const faqs = [
-  {
-    question: 'څنګه مشوره پیل کړم؟',
-    answer:
-      'په واټس‌اپ پیغام واستوئ او د ناروغ نوم ولیکئ. زموږ استازی به پاتې معلومات درسره بشپړ کړي.',
-  },
-  {
-    question: 'ایا جلا اپلېکېشن ته اړتیا ده؟',
-    answer:
-      'د اړیکې او پیغامونو لپاره واټس‌اپ کارېږي. د ویډیو مشورې لینک د موبایل په وېب‌براوزر کې د eTabeeb د مشورې پاڼه پرانیزي.',
-  },
-  {
-    question: 'پخواني راپورونه او نسخې څنګه شریک کړم؟',
-    answer:
-      'د راپورونو او پخوانیو نسخو روښانه عکسونه یا فایلونه په واټس‌اپ کې استازي ته ولېږئ؛ هغه به یې ډاکټر ته ورسوي.',
-  },
-  {
-    question: 'فیس او د پیسو ورکړه څنګه تنظیمېږي؟',
-    answer:
-      'فیس ۲۰۰ افغانۍ یا ۷۰۰ پاکستانۍ روپۍ دی. د ورکړې لاره له استازي سره تایید کړئ؛ تر تایید مخکې پیسې مه لېږئ.',
-  },
-  {
-    question: 'د مشورې وخت به کله معلومېږي؟',
-    answer:
-      'استازی معلومات بشپړوي، ډاکټر وخت تاییدوي او بیا به خبر درکړل شي. مشوره په تایید شوي وخت کې پیلېږي.',
-  },
-  {
-    question: 'که انټرنېټ کمزوری وي څه وکړم؟',
-    answer:
-      'استازي ته مخکې ووایئ څو د اړیکې مناسب ډول درسره وڅېړي. د ویډیو یا غږ کیفیت د شبکې له حالت سره تړاو لري.',
-  },
-]
+const topicIcons: LucideIcon[] = [HeartPulse, Activity, Droplets, Wind, Brain, ClipboardList]
 
 function WhatsAppLink({
   children,
   className,
   label,
+  href,
 }: {
   children: React.ReactNode
   className: string | undefined
   label?: string
+  href: string
 }) {
   return (
-    <a
-      className={className}
-      href={WHATSAPP_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={label}
-    >
+    <a className={className} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
       {children}
     </a>
   )
 }
 
-export function PublicLandingPage() {
+export function PublicLandingPage({ c }: { c: SiteContent }) {
+  const wa = whatsappUrl(c.wa.prefill)
+  const Chevron = c.dir === 'rtl' ? ArrowLeft : ArrowRight
+
   return (
-    <div className={styles.site} dir="rtl">
+    <div className={styles.site} dir={c.dir} lang={c.locale}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <a className={styles.brand} href="#home" aria-label="ای طبیب، سرپاڼه">
+          <a className={styles.brand} href="#home" aria-label={c.brand.homeLabel}>
             <Image
-              src={`${BASE_PATH}/landing/etabeeb-logo.jpg`}
-              alt="د ای طبیب رسمي لوگو"
-              width={640}
-              height={640}
+              src={`${BASE_PATH}/landing/etabeeb-logo.webp`}
+              alt={c.brand.logoAlt}
+              width={256}
+              height={256}
               priority
               sizes="56px"
               className={styles.brandLogo}
             />
             <span className={styles.brandText}>
-              <strong>ای طبیب</strong>
-              <span>د کوژک کلینک خدمت · چمن</span>
+              <strong>{c.brand.name}</strong>
+              <span>{c.brand.tagline}</span>
             </span>
           </a>
 
-          <nav className={styles.desktopNav} aria-label="اصلي برخې">
-            <a href="#how-it-works">څنګه کار کوي؟</a>
-            <a href="#doctor">ستاسو ډاکټر</a>
-            <a href="#purpose">زموږ موخه</a>
-            <a href="#faq">عامې پوښتنې</a>
+          <nav className={styles.desktopNav} aria-label={c.nav.main}>
+            <a href="#how-it-works">{c.nav.how}</a>
+            <a href="#doctor">{c.nav.doctor}</a>
+            <a href="#purpose">{c.nav.purpose}</a>
+            <a href="#faq">{c.nav.faq}</a>
           </nav>
 
           <div className={styles.headerActions}>
-            <WhatsAppLink className={styles.headerCta} label="په واټس‌اپ اړیکه نیول">
+            <LanguageSwitcher current={c.locale} label={c.nav.languages} />
+            <WhatsAppLink href={wa} className={styles.headerCta} label={c.wa.headerLabel}>
               <MessageCircle aria-hidden="true" size={19} />
-              <span>په واټس‌اپ اړیکه</span>
+              <span>{c.wa.headerCta}</span>
             </WhatsAppLink>
-            <PublicNavigation />
+            <PublicNavigation nav={c.nav} />
           </div>
         </div>
       </header>
+
+      <div className={styles.mobileLang}>
+        <LanguageSwitcher current={c.locale} label={c.nav.languages} />
+      </div>
 
       <main className={styles.main} id="home">
         <section className={styles.hero} aria-labelledby="hero-title">
           <div className={styles.heroCopy}>
             <span className={styles.eyebrow}>
               <span className={styles.eyebrowDot} aria-hidden="true" />
-              له چمنه، زموږ د خلکو لپاره
+              {c.hero.eyebrow}
             </span>
-            <h1 id="hero-title">ستاسو ډاکټر، ستاسو په ژبه، ستاسو له خپل ځایه.</h1>
-            <p className={styles.heroDescription}>
-              که کلینک ته راتګ درته ستونزمن وي، ای طبیب د واټس‌اپ له لارې له ډاکټر جلال الدین سره د پښتو طبي مشورې اړیکه برابروي.
-            </p>
+            <h1 id="hero-title">{c.hero.title}</h1>
+            <p className={styles.heroDescription}>{c.hero.description}</p>
             <div className={styles.heroActions}>
-              <WhatsAppLink className={styles.primaryButton}>
+              <WhatsAppLink href={wa} className={styles.primaryButton}>
                 <MessageCircle aria-hidden="true" size={20} />
-                مشوره پیل کړئ
+                {c.wa.heroCta}
               </WhatsAppLink>
               <a className={styles.secondaryButton} href="#how-it-works">
                 <ArrowDown aria-hidden="true" size={18} />
-                کړنلاره وګورئ
+                {c.hero.secondary}
               </a>
             </div>
             <p className={styles.heroHint}>
               <BadgeCheck aria-hidden="true" size={17} />
-              په واټس‌اپ کې نوم ولیکئ؛ استازی به پاتې ګامونه درسره بشپړ کړي.
+              {c.hero.hint}
             </p>
             <div className={styles.heroLocation}>
               <MapPin aria-hidden="true" size={18} />
-              <span>د کوژک اسپیشلسټ کلینک، چمن</span>
+              <span>{c.hero.location}</span>
             </div>
           </div>
 
           <div className={styles.heroVisual}>
             <div className={styles.videoCard}>
               <Image
-                src={`${BASE_PATH}/landing/doctor.jpg`}
-                alt="ډاکټر جلال الدین په سپین کلینیکي چپنه کې"
-                width={1120}
-                height={1400}
+                src={`${BASE_PATH}/landing/doctor.webp`}
+                alt={c.hero.portraitAlt}
+                width={800}
+                height={1000}
                 priority
                 sizes="(max-width: 700px) 92vw, (max-width: 1100px) 48vw, 500px"
                 className={styles.heroPortrait}
               />
               <div className={styles.videoTopline}>
-                <span className={styles.mockupTag}>انځوریزه بېلګه</span>
-                <span className={styles.callPlatform}>د eTabeeb مشورې پاڼه</span>
+                <span className={styles.mockupTag}>{c.hero.mockupTag}</span>
+                <span className={styles.callPlatform}>{c.hero.platform}</span>
               </div>
               <div className={styles.doctorCaption}>
                 <span className={styles.captionDot} aria-hidden="true" />
                 <span>
-                  <strong>ډاکټر جلال الدین</strong>
-                  <small>د کوژک اسپیشلسټ کلینک · چمن</small>
+                  <strong>{c.hero.doctorName}</strong>
+                  <small>{c.hero.clinicShort}</small>
                 </span>
               </div>
-              <div className={styles.patientTile} aria-label="د ناروغ تمثیلي انځور">
+              <div className={styles.patientTile} aria-label={c.hero.patientAria}>
                 <span className={styles.patientAvatar} aria-hidden="true">
                   <UserRound size={25} />
                 </span>
-                <span>تمثیلي ناروغ</span>
+                <span>{c.hero.patient}</span>
               </div>
               <div className={styles.mockupControls} aria-hidden="true">
                 <span><span className={styles.controlMic}>●</span></span>
@@ -190,64 +160,58 @@ export function PublicLandingPage() {
                 <span><span className={styles.controlVideo}>▣</span></span>
               </div>
             </div>
-            <p className={styles.visualCaption}>
-              واټس‌اپ پیغام او د مشورې لینک رسوي؛ ویډیويي اړیکه د eTabeeb په پاڼه کې کېږي.
-            </p>
+            <p className={styles.visualCaption}>{c.hero.caption}</p>
           </div>
         </section>
 
-        <section className={styles.trustStrip} aria-label="د خدمت لنډ معلومات">
-          <div><MessageCircle aria-hidden="true" /><span>یوه واټس‌اپ شمېره</span></div>
-          <div><BadgeCheck aria-hidden="true" /><span>په خپله پښتو ژبه</span></div>
-          <div><Stethoscope aria-hidden="true" /><span>له چمنه د کلینک خدمت</span></div>
+        <section className={styles.trustStrip} aria-label={c.trust.label}>
+          <div><MessageCircle aria-hidden="true" /><span>{c.trust.items[0]}</span></div>
+          <div><BadgeCheck aria-hidden="true" /><span>{c.trust.items[1]}</span></div>
+          <div><Stethoscope aria-hidden="true" /><span>{c.trust.items[2]}</span></div>
         </section>
 
         <section className={styles.section} id="how-it-works" aria-labelledby="journey-title">
           <div className={styles.sectionHeading}>
-            <span className={styles.eyebrow}>له لومړي پیغامه تر نسخې پورې</span>
-            <h2 id="journey-title">ستاسو مشوره څنګه ترسره کېږي؟</h2>
-            <p>هر ګام روښانه دی؛ د وخت او ورکړې په اړه له استازي سره خبرې وکړئ.</p>
+            <span className={styles.eyebrow}>{c.journey.eyebrow}</span>
+            <h2 id="journey-title">{c.journey.title}</h2>
+            <p>{c.journey.intro}</p>
           </div>
-          <ConsultationJourney />
+          <ConsultationJourney j={c.journey} brand={c.brand.name} tagline={c.brand.tagline} digits={c.digits} />
         </section>
 
         <section className={`${styles.section} ${styles.doctorSection}`} id="doctor" aria-labelledby="doctor-title">
           <div className={styles.sectionHeading}>
-            <span className={styles.eyebrow}>ستاسو ډاکټر</span>
-            <h2 id="doctor-title">له ډاکټر جلال الدین سره خبرې وکړئ</h2>
+            <span className={styles.eyebrow}>{c.doctor.eyebrow}</span>
+            <h2 id="doctor-title">{c.doctor.title}</h2>
           </div>
           <div className={styles.doctorCard}>
             <div className={styles.doctorImageWrap}>
               <Image
-                src={`${BASE_PATH}/landing/doctor.jpg`}
-                alt="ډاکټر جلال الدین"
-                width={1120}
-                height={1400}
+                src={`${BASE_PATH}/landing/doctor.webp`}
+                alt={c.doctor.alt}
+                width={800}
+                height={1000}
                 sizes="(max-width: 700px) 78vw, 320px"
                 className={styles.doctorPortrait}
               />
             </div>
             <div className={styles.doctorDetails}>
-              <span className={styles.clinicLabel}>د کوژک اسپیشلسټ کلینک، چمن</span>
-              <h3>ډاکټر جلال الدین</h3>
+              <span className={styles.clinicLabel}>{c.doctor.clinic}</span>
+              <h3>{c.doctor.name}</h3>
               <p className={styles.credentials}>
-                <span>ایم بي بي اېس</span>
-                <span>آر اېم پي</span>
-                <span>ایم ډي، داخله طب</span>
-                <span>په آغا خان پوهنتون کې د کورني طب روزنه</span>
+                {c.doctor.credentials.map((cred) => <span key={cred}>{cred}</span>)}
               </p>
-              <p className={styles.doctorBio}>
-                د خپلې روغتیا په اړه په پښتو خبرې وکړئ؛ خپلې نښې، پخواني راپورونه او نسخې له استازي سره شریکولی شئ.
-              </p>
-              <h4>د مشورې موضوعات</h4>
+              <p className={styles.doctorBio}>{c.doctor.bio}</p>
+              <h4>{c.doctor.topicsTitle}</h4>
               <ul className={styles.topicList}>
-                {consultationTopics.map(({ label, Icon }) => (
-                  <li key={label}><Icon aria-hidden="true" size={17} />{label}</li>
-                ))}
+                {c.doctor.topics.map((label, i) => {
+                  const Icon = topicIcons[i] ?? Stethoscope
+                  return <li key={label}><Icon aria-hidden="true" size={17} />{label}</li>
+                })}
               </ul>
-              <WhatsAppLink className={styles.primaryButton}>
+              <WhatsAppLink href={wa} className={styles.primaryButton}>
                 <MessageCircle aria-hidden="true" size={19} />
-                له ډاکټر سره د مشورې په اړه پوښتنه وکړئ
+                {c.wa.doctorCta}
               </WhatsAppLink>
             </div>
           </div>
@@ -256,42 +220,40 @@ export function PublicLandingPage() {
         <section className={styles.missionSection} id="purpose" aria-labelledby="purpose-title">
           <div className={styles.missionIcon}><HeartPulse aria-hidden="true" size={30} /></div>
           <div>
-            <span className={styles.missionEyebrow}>زموږ موخه</span>
-            <h2 id="purpose-title">زموږ د خلکو لپاره روغتیا ته د رسېدو اسانه لار</h2>
-            <p>
-              ای طبیب د کوژک اسپیشلسټ کلینک، چمن یو خدمت دی. د افغانستان کورنیو، د لیرې کلیو اوسېدونکو او هغو خلکو ته د طبي مشورې زمینه برابروي چې سفر او لګښت ورته ستونزمن وي. که د پولې هغې غاړې ته یاست او چمن ته نه شئ راتلای، له خپل ځایه اړیکه نیولی شئ.
-            </p>
-            <span className={styles.missionSignature}>د کوژک اسپیشلسټ کلینک · چمن</span>
+            <span className={styles.missionEyebrow}>{c.mission.eyebrow}</span>
+            <h2 id="purpose-title">{c.mission.title}</h2>
+            <p>{c.mission.body}</p>
+            <span className={styles.missionSignature}>{c.mission.signature}</span>
           </div>
         </section>
 
         <section className={styles.feeSection} aria-labelledby="fee-title">
           <div className={styles.feeCard}>
             <div className={styles.feeIcon}><BadgeCheck aria-hidden="true" size={25} /></div>
-            <span className={styles.eyebrow}>د یوې مشورې فیس</span>
-            <h2 id="fee-title">۲۰۰ افغانۍ</h2>
-            <p className={styles.feeAlternate}>یا ۷۰۰ پاکستانۍ روپۍ</p>
-            <p className={styles.feeNote}>د پیسو د ورکړې لاره او د مشورې وخت له استازي سره تایید کړئ.</p>
-            <WhatsAppLink className={styles.secondaryCta}>
+            <span className={styles.eyebrow}>{c.fee.eyebrow}</span>
+            <h2 id="fee-title">{c.fee.amount}</h2>
+            <p className={styles.feeAlternate}>{c.fee.alternate}</p>
+            <p className={styles.feeNote}>{c.fee.note}</p>
+            <WhatsAppLink href={wa} className={styles.secondaryCta}>
               <MessageCircle aria-hidden="true" size={18} />
-              د فیس په اړه پوښتنه وکړئ
+              {c.wa.feeCta}
             </WhatsAppLink>
           </div>
         </section>
 
         <section className={styles.section} id="faq" aria-labelledby="faq-title">
           <div className={styles.sectionHeading}>
-            <span className={styles.eyebrow}>لارښوونه</span>
-            <h2 id="faq-title">عامې پوښتنې</h2>
+            <span className={styles.eyebrow}>{c.faq.eyebrow}</span>
+            <h2 id="faq-title">{c.faq.title}</h2>
           </div>
           <div className={styles.faqList}>
-            {faqs.map(({ question, answer }) => (
-              <details className={styles.faqItem} key={question}>
+            {c.faq.items.map(({ q, a }) => (
+              <details className={styles.faqItem} key={q}>
                 <summary>
-                  <span>{question}</span>
-                  <span className={styles.faqChevron} aria-hidden="true"><ArrowLeft size={18} /></span>
+                  <span>{q}</span>
+                  <span className={styles.faqChevron} aria-hidden="true"><Chevron size={18} /></span>
                 </summary>
-                <p>{answer}</p>
+                <p>{a}</p>
               </details>
             ))}
           </div>
@@ -300,20 +262,18 @@ export function PublicLandingPage() {
         <section className={styles.emergency} aria-labelledby="emergency-title">
           <span className={styles.emergencyIcon}><ShieldAlert aria-hidden="true" size={24} /></span>
           <div>
-            <h2 id="emergency-title">بیړنی حالت؟</h2>
-            <p>
-              ای طبیب د بیړنۍ مرستې بدیل نه دی. په بیړني حالت کې نږدې روغتون ته ورشئ. ځینې ستونزې حضوري معاینې ته اړتیا لري.
-            </p>
+            <h2 id="emergency-title">{c.emergency.title}</h2>
+            <p>{c.emergency.body}</p>
           </div>
         </section>
 
         <section className={styles.lastCta} aria-labelledby="start-title">
           <span className={styles.lastCtaIcon}><MessageCircle aria-hidden="true" size={24} /></span>
-          <h2 id="start-title">له یوه ساده پیغامه یې پیل کړئ</h2>
-          <p>خپل نوم په واټس‌اپ کې ولیکئ؛ زموږ استازی به پاتې ګامونه درسره بشپړ کړي.</p>
-          <WhatsAppLink className={styles.primaryButton}>
+          <h2 id="start-title">{c.last.title}</h2>
+          <p>{c.last.body}</p>
+          <WhatsAppLink href={wa} className={styles.primaryButton}>
             <MessageCircle aria-hidden="true" size={19} />
-            په واټس‌اپ مشوره پیل کړئ
+            {c.wa.lastCta}
           </WhatsAppLink>
         </section>
       </main>
@@ -322,39 +282,42 @@ export function PublicLandingPage() {
         <div className={styles.footerInner}>
           <div className={styles.footerBrand}>
             <Image
-              src={`${BASE_PATH}/landing/etabeeb-logo.jpg`}
-              alt="د ای طبیب رسمي لوگو"
-              width={640}
-              height={640}
+              src={`${BASE_PATH}/landing/etabeeb-logo.webp`}
+              alt={c.brand.logoAlt}
+              width={256}
+              height={256}
               sizes="64px"
               className={styles.footerLogo}
             />
             <div>
-              <strong>ای طبیب</strong>
-              <span>د کوژک اسپیشلسټ کلینک، چمن یو خدمت</span>
+              <strong>{c.brand.name}</strong>
+              <span>{c.footer.tagline}</span>
             </div>
           </div>
           <div className={styles.footerContact}>
-            <h2>له ای طبیب سره اړیکه</h2>
-            <p><MapPin aria-hidden="true" size={18} /> کالج روډ، د ډګري کالج مخې ته، چمن</p>
-            <WhatsAppLink className={styles.footerPhone} label="په واټس‌اپ اړیکه، +92 310 0006526">
+            <h2>{c.footer.contactTitle}</h2>
+            <p><MapPin aria-hidden="true" size={18} /> {c.footer.address}</p>
+            <WhatsAppLink href={wa} className={styles.footerPhone} label={`${c.footer.phoneLabel}, ${WHATSAPP_DISPLAY}`}>
               <MessageCircle aria-hidden="true" size={18} />
-              <bdi dir="ltr">+92 310 0006526</bdi>
+              <bdi dir="ltr">{WHATSAPP_DISPLAY}</bdi>
             </WhatsAppLink>
           </div>
-          <nav className={styles.footerLinks} aria-label="د پاڼې برخې">
-            <a href="#how-it-works">کړنلاره</a>
-            <a href="#doctor">ډاکټر</a>
-            <a href="#purpose">زموږ موخه</a>
-            <a href="#faq">عامې پوښتنې</a>
+          <nav className={styles.footerLinks} aria-label={c.footer.links}>
+            <a href="#how-it-works">{c.nav.how}</a>
+            <a href="#doctor">{c.nav.doctor}</a>
+            <a href="#faq">{c.nav.faq}</a>
+            <a href={`${BASE_PATH}${localePath(c.locale, 'privacy')}`}>{c.footer.privacy}</a>
+            <a href={APP_LOGIN_URL} rel="nofollow">
+              <LogIn aria-hidden="true" size={15} /> {c.footer.staff}
+            </a>
           </nav>
         </div>
-        <p className={styles.copyright}>© ای طبیب · د کوژک اسپیشلسټ کلینک، چمن</p>
+        <p className={styles.copyright}>{c.footer.copyright}</p>
       </footer>
 
-      <WhatsAppLink className={styles.mobileContact} label="په واټس‌اپ مشوره پیل کړئ">
+      <WhatsAppLink href={wa} className={styles.mobileContact} label={c.wa.mobileCta}>
         <MessageCircle aria-hidden="true" size={21} />
-        په واټس‌اپ مشوره پیل کړئ
+        {c.wa.mobileCta}
       </WhatsAppLink>
     </div>
   )

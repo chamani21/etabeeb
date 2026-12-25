@@ -1,0 +1,16 @@
+{
+  "name": "ای طبیب — eTabeeb",
+  "short_name": "eTabeeb",
+  "description": "د کوژک اسپیشلسټ کلینک، چمن آنلاین طبي مشوره",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05201a",
+  "theme_color": "#00523a",
+  "dir": "rtl",
+  "lang": "ps",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
